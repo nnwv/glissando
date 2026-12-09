@@ -6,7 +6,7 @@
     <meta name="description" content="A live audiovisual mixer for the Moss Side People's Nursery scene." />
     <link rel="icon" type="image/png" href="./media/lb-logo.png" />
     <link rel="apple-touch-icon" href="./media/lb-logo.png" />
-    <link rel="stylesheet" href="./styles.css?v=10" />
+    <link rel="stylesheet" href="./styles.css?v=13" />
     <title>Tool 02</title>
   </head>
   <body>
@@ -34,20 +34,49 @@
       </section>
 
       <section class="controls" aria-label="Linked audio and image controls">
-        <div class="mix-heading">
-          <h1>Moss Side People’s Nursery</h1>
-          <p id="tableHint">Drag freely or use arrow keys. Move farther back to increase the effect.</p>
+        <div class="effect-panel" role="group" aria-label="Effects">
+          <label for="speed">Speed
+            <select id="speed">
+              <option value="0.5">0.50×</option>
+              <option value="1" selected>1.00×</option>
+              <option value="1.5">1.50×</option>
+              <option value="2">2.00×</option>
+            </select>
+          </label>
+          <label for="filter">Filter
+            <select id="filter">
+              <option value="0" selected>0%</option>
+              <option value="0.33">33%</option>
+              <option value="0.67">67%</option>
+              <option value="1">100%</option>
+            </select>
+          </label>
+          <label for="echo">Echo
+            <select id="echo">
+              <option value="0" selected>0%</option>
+              <option value="0.33">33%</option>
+              <option value="0.67">67%</option>
+              <option value="1">100%</option>
+            </select>
+          </label>
+          <label for="level">Level
+            <select id="level">
+              <option value="0">0%</option>
+              <option value="0.5">50%</option>
+              <option value="1" selected>100%</option>
+              <option value="1.5">150%</option>
+            </select>
+          </label>
         </div>
-        <div class="table" id="table" aria-label="Mixer surface">
-          <div class="table-edge" aria-hidden="true"></div>
-          <div class="table-top" aria-hidden="true"></div>
-          <button type="button" class="object" data-effect="speed" aria-describedby="tableHint">Speed <span id="speedValue">1.00×</span></button>
-          <button type="button" class="object" data-effect="filter" aria-describedby="tableHint">Filter <span id="filterValue">0%</span></button>
-          <button type="button" class="object" data-effect="echo" aria-describedby="tableHint">Echo <span id="echoValue">0%</span></button>
-          <button type="button" class="object" data-effect="level" aria-describedby="tableHint">Level <span id="levelValue">100%</span></button>
-        </div>
+        <aside class="stem-panel" aria-label="Audio stems">
+          <p>Stems</p>
+          <button type="button" data-stem="vocals" aria-label="Mute vocals" aria-pressed="false" disabled>Vocals</button>
+          <button type="button" data-stem="drums" aria-label="Mute drums" aria-pressed="false" disabled>Drums</button>
+          <button type="button" data-stem="bass" aria-label="Mute bass" aria-pressed="false" disabled>Bass</button>
+          <button type="button" data-stem="other" aria-label="Mute other sounds" aria-pressed="false" disabled>Other</button>
+        </aside>
       </section>
     </main>
-    <script type="module" src="./player.js?v=14"></script>
+    <script type="module" src="./player.js?v=16"></script>
   </body>
 </html>

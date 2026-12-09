@@ -73,7 +73,7 @@ button {
   margin: 0 auto;
   padding: clamp(12px, 3dvh, 26px) clamp(12px, 4vw, 48px);
   display: grid;
-  grid-template-rows: minmax(0, 1.34fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
   gap: clamp(8px, 2dvh, 18px);
 }
 
@@ -186,79 +186,60 @@ button {
   width: min(800px, 100%);
   margin: 0 auto;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  min-height: 0;
+  gap: clamp(5px, 1.4dvh, 12px);
+  padding: clamp(6px, 1.5dvh, 14px);
+  border: 1px solid #444;
+  border-radius: 12px;
+  background: #101113;
 }
 
-.mix-heading {
-  margin-bottom: 6px;
-}
-
-.mix-heading h1 {
-  margin: 0 0 5px;
-  font-size: clamp(1.2rem, 3vw, 1.65rem);
-  font-weight: inherit;
-}
-
-.mix-heading p {
-  margin: 0;
-  color: #b5b5b5;
-  font-size: clamp(0.75rem, 2vmin, 0.875rem);
-}
-
-.table {
-  position: relative;
-  min-height: 0;
-  margin-inline: clamp(25px, 8%, 55px);
-  isolation: isolate;
-}
-
-.table-top,
-.table-edge {
-  position: absolute;
-  inset: 0;
-  clip-path: polygon(14% 16%, 86% 16%, 100% 86%, 0 86%);
-  pointer-events: none;
-}
-
-.table-edge {
-  transform: translateY(9px);
-  background: #24292c;
-}
-
-.table-top {
-  background:
-    repeating-linear-gradient(0deg, transparent 0 20px, #ffffff10 20px 21px),
-    linear-gradient(165deg, #363f42, #191f23 78%);
-}
-
-.object {
-  --material: #edcc91;
-  position: absolute;
+.effect-panel,
+.stem-panel {
   display: grid;
-  place-content: center;
-  width: clamp(48px, 10vmin, 74px);
-  height: clamp(40px, 8vmin, 58px);
-  padding: 2px;
-  transform: translate(-50%, -50%);
-  border: 1px solid #0006;
-  border-radius: 50%;
-  color: #151515;
-  background: linear-gradient(150deg, #fff6, transparent 60%), var(--material);
-  box-shadow: 0 5px 0 color-mix(in srgb, var(--material), #000 45%), 0 9px 10px #000a;
-  font-size: clamp(0.68rem, 1.8vmin, 0.875rem);
-  line-height: 1.18;
-  font-variant-numeric: tabular-nums;
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(4px, 1.5vw, 12px);
 }
 
-.object:active { cursor: grabbing; }
-.object:focus-visible { z-index: 110 !important; outline: 2px solid white; outline-offset: 3px; }
-.object[data-effect="filter"] { --material: #b4d9b8; border-radius: 7px; }
-.object[data-effect="echo"] { --material: #c6bbeb; border-radius: 50% 50% 8px 8px; }
-.object[data-effect="level"] { --material: #eab3a4; border-radius: 12px 3px; }
+.effect-panel label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: #ddd;
+  font-size: clamp(0.75rem, 3vw, 0.9rem);
+}
+
+.effect-panel select,
+.stem-panel button {
+  width: 100%;
+  min-width: 0;
+  min-height: clamp(30px, 5dvh, 42px);
+  padding: 2px 6px;
+  color: inherit;
+  font: inherit;
+  font-size: clamp(0.75rem, 3vw, 0.9rem);
+  border: 1px solid #707070;
+  border-radius: 6px;
+  background: #18181a;
+  cursor: pointer;
+}
+
+.stem-panel p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #bdbdbd;
+  font-size: 0.8rem;
+}
+
+.stem-panel button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.stem-panel button[aria-pressed="true"] {
+  color: #151515;
+  background: #eab3a4;
+  text-decoration: line-through;
+}
 
 .control-button {
   min-height: 44px;
@@ -283,13 +264,9 @@ button {
   text-align: center;
 }
 
-@media (orientation: landscape) and (max-height: 600px) {
-  .player-shell {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
-  }
-
-  .controls { width: 100%; }
+@media (max-height: 450px) {
+  .stem-panel p { display: none; }
+  .play-button, .control-button { min-height: 34px; padding-block: 4px; }
 }
 
 @media (max-width: 600px) {

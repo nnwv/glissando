@@ -8,69 +8,11 @@ const resetButton = document.querySelector('#resetButton');
 const fullscreenButton = document.querySelector('#fullscreenButton');
 const exitFullscreen = document.querySelector('#exitFullscreen');
 const status = document.querySelector('#status');
-const table = document.querySelector('#table');
-const maximumLevel = 1.5;
-const controls = [
-  { id: 'speed', homeX: 0.13, homeDepth: 1 / 3 },
-  { id: 'filter', homeX: 0.38, homeDepth: 0 },
-  { id: 'echo', homeX: 0.63, homeDepth: 0 },
-  { id: 'level', homeX: 0.87, homeDepth: 1 / maximumLevel },
-].map((control) => ({
-  ...control,
-  x: control.homeX,
-  depth: control.homeDepth,
-  object: table.querySelector(`[data-effect="${control.id}"]`),
-  output: document.getElementById(control.id + 'Value'),
-}));
-
-const clamp = (value) => Math.min(1, Math.max(0, value));
-const projectX = (x, depth) => (x - 0.5) * (1 - 0.28 * depth) + 0.5;
-
-function placeObject({ object, x, depth }) {
-  object.style.left = `${projectX(x, depth) * 100}%`;
-  object.style.top = `${86 - depth * 70}%`;
-  object.style.zIndex = String(2 + Math.round((1 - depth) * 100));
-}
-
-function bindObject(control) {
-  const { object } = control;
-  let drag;
-  object.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 || drag) return;
-    const piece = object.getBoundingClientRect();
-    drag = {
-      id: event.pointerId,
-      offsetX: event.clientX - (piece.left + piece.width / 2),
-      offsetY: event.clientY - (piece.top + piece.height / 2),
-    };
-    object.setPointerCapture(event.pointerId);
-  });
-  object.addEventListener('pointermove', (event) => {
-    if (drag?.id !== event.pointerId) return;
-    const rect = table.getBoundingClientRect();
-    const screenX = (event.clientX - drag.offsetX - rect.left) / rect.width;
-    const screenY = (event.clientY - drag.offsetY - rect.top) / rect.height;
-    control.depth = clamp((0.86 - screenY) / 0.70);
-    control.x = clamp((screenX - 0.5) / (1 - 0.28 * control.depth) + 0.5);
-    applyMix();
-  });
-  object.addEventListener('lostpointercapture', () => { drag = undefined; });
-  object.addEventListener('keydown', (event) => {
-    switch (event.key) {
-      case 'ArrowLeft': control.x = clamp(control.x - 0.05); break;
-      case 'ArrowRight': control.x = clamp(control.x + 0.05); break;
-      case 'ArrowUp': control.depth = clamp(control.depth + 0.05); break;
-      case 'ArrowDown': control.depth = clamp(control.depth - 0.05); break;
-      case 'Home': control.depth = 0; break;
-      case 'End': control.depth = 1; break;
-      default: return;
-    }
-    event.preventDefault();
-    applyMix();
-  });
-}
+const stemButtons = [...document.querySelectorAll('[data-stem]')];
+const controls = ['speed', 'filter', 'echo', 'level'].map((id) => document.getElementById(id));
 
 let audio;
+let stemSyncTimer;
 let trailFrame = null;
 let previousVideoTime = -1;
 let echoAmount = 0;
@@ -80,6 +22,24 @@ function setupAudio() {
   const AudioContext = window.AudioContext || window.webkitAudioContext;
   const context = new AudioContext();
   const source = context.createMediaElementSource(video);
+  const original = context.createGain();
+  const mix = context.createGain();
+  const stems = stemButtons.map((button) => {
+    const media = new Audio(`./media/stems/${button.dataset.stem}.m4a`);
+    media.preload = 'auto';
+    media.loop = true;
+    media.preservesPitch = false;
+    if ('webkitPreservesPitch' in media) media.webkitPreservesPitch = false;
+    const gain = context.createGain();
+    gain.gain.value = 0;
+    context.createMediaElementSource(media).connect(gain).connect(mix);
+    media.addEventListener('error', () => {
+      stemButtons.forEach((item) => { item.disabled = true; });
+      showError('The individual stems couldn’t load. The original mix is still available.');
+      updateStemMix();
+    });
+    return { button, media, gain };
+  });
   const filter = context.createBiquadFilter();
   const dry = context.createGain();
   const filtered = context.createGain();
@@ -97,12 +57,35 @@ function setupAudio() {
   wet.gain.value = 0;
   feedback.gain.value = 0;
 
-  source.connect(dry).connect(level);
-  source.connect(filter).connect(filtered).connect(level);
+  source.connect(original).connect(mix);
+  mix.connect(dry).connect(level);
+  mix.connect(filter).connect(filtered).connect(level);
   level.connect(transport).connect(context.destination);
   level.connect(delay).connect(wet).connect(transport);
   delay.connect(feedback).connect(delay);
-  return { context, filter, dry, filtered, wet, feedback, level, transport };
+  return { context, original, stems, filter, dry, filtered, wet, feedback, level, transport };
+}
+
+function updateStemMix() {
+  if (!audio) return;
+  const ready = audio.stems.every(({ media }) => !media.paused && media.readyState >= 2 && !media.error);
+  const useStems = ready && stemButtons.some((button) => button.getAttribute('aria-pressed') === 'true');
+  const now = audio.context.currentTime;
+  audio.original.gain.setTargetAtTime(useStems ? 0 : 1, now, 0.015);
+  for (const { button, gain } of audio.stems) {
+    if (ready) button.disabled = false;
+    gain.gain.setTargetAtTime(useStems && button.getAttribute('aria-pressed') === 'false' ? 1 : 0, now, 0.015);
+  }
+}
+
+function syncStems(force = false) {
+  if (!audio) return;
+  for (const { media } of audio.stems) {
+    if (!Number.isFinite(media.duration) || !media.duration) continue;
+    const target = video.currentTime % media.duration;
+    const difference = Math.abs(media.currentTime - target);
+    if (force || Math.min(difference, media.duration - difference) > 0.10) media.currentTime = target;
+  }
 }
 
 function clearTrail() {
@@ -128,16 +111,7 @@ function drawTrail() {
 }
 
 function applyMix() {
-  const [speed, filter, echo, level] = controls.map((control) => {
-    const { id, depth, output } = control;
-    placeObject(control);
-    let value = depth;
-    if (id === 'speed') value = 0.5 + 1.5 * depth;
-    if (id === 'level') value *= maximumLevel;
-    const label = id === 'speed' ? `${value.toFixed(2)}×` : `${Math.round(value * 100)}%`;
-    if (output.textContent !== label) output.textContent = label;
-    return value;
-  });
+  const [speed, filter, echo, level] = controls.map((control) => Number(control.value));
 
   video.playbackRate = speed;
   picture.style.filter = `brightness(${level}) blur(${filter * 7}px)`;
@@ -148,6 +122,7 @@ function applyMix() {
 
   if (audio) {
     const now = audio.context.currentTime;
+    audio.stems.forEach(({ media }) => { media.playbackRate = speed; });
     audio.filter.frequency.setTargetAtTime(19000 * (420 / 19000) ** filter, now, 0.025);
     audio.dry.gain.setTargetAtTime(filter === 0 ? 1 : 0, now, 0.025);
     // Bypass the filter entirely at zero.
@@ -167,6 +142,24 @@ function updateTransport() {
   }
   if (playing && echoAmount && trailFrame === null) drawTrail();
   if (!playing) clearTrail();
+}
+
+function stopStems() {
+  clearInterval(stemSyncTimer);
+  audio?.stems.forEach(({ media }) => media.pause());
+}
+
+function playStems() {
+  if (!audio || video.paused) return;
+  clearInterval(stemSyncTimer);
+  syncStems(true);
+  for (const { media } of audio.stems) {
+    if (media.paused) media.play().then(updateStemMix, updateStemMix);
+  }
+  stemSyncTimer = setInterval(() => {
+    syncStems();
+    updateStemMix();
+  }, 200);
 }
 
 function showError(message) {
@@ -196,9 +189,12 @@ async function startPlayback() {
   try {
     audio ??= setupAudio();
     applyMix();
-    await Promise.all([audio.context.resume(), video.play()]);
+    const playback = video.play();
+    playStems();
+    await Promise.all([audio.context.resume(), playback]);
   } catch {
     video.pause();
+    stopStems();
     showError('Playback could not start. Press Play to try again.');
   } finally {
     starting = false;
@@ -213,7 +209,7 @@ function togglePlayback() {
 
 video.preservesPitch = false;
 if ('webkitPreservesPitch' in video) video.webkitPreservesPitch = false;
-controls.forEach(bindObject);
+controls.forEach((control) => control.addEventListener('change', applyMix));
 playButton.addEventListener('click', togglePlayback);
 fullscreenButton.addEventListener('click', enterFullscreen);
 exitFullscreen.addEventListener('click', () => document.exitFullscreen());
@@ -224,22 +220,45 @@ document.addEventListener('fullscreenchange', () => {
 });
 video.addEventListener('click', togglePlayback);
 video.addEventListener('play', updateTransport);
-video.addEventListener('pause', updateTransport);
+video.addEventListener('playing', () => {
+  updateTransport();
+  if (!audio?.stems.every(({ media }) => !media.paused)) playStems();
+});
+video.addEventListener('waiting', () => {
+  stopStems();
+  if (audio) audio.transport.gain.setTargetAtTime(0, audio.context.currentTime, 0.01);
+});
+video.addEventListener('pause', () => {
+  if (!video.paused) return;
+  stopStems();
+  updateTransport();
+});
 video.addEventListener('ended', updateTransport);
 video.addEventListener('seeking', clearTrail);
-video.addEventListener('seeked', updateTransport);
+video.addEventListener('seeked', () => {
+  syncStems(true);
+  updateTransport();
+});
 video.addEventListener('error', () => showError('The video could not load. Reload the page to try again.'));
 
 resetButton.addEventListener('click', () => {
   controls.forEach((control) => {
-    control.x = control.homeX;
-    control.depth = control.homeDepth;
+    control.selectedIndex = [...control.options].findIndex((option) => option.defaultSelected);
   });
   if (audio) audio.wet.gain.setValueAtTime(0, audio.context.currentTime);
   applyMix();
   clearTrail();
   video.currentTime = 0;
+  stemButtons.forEach((button) => button.setAttribute('aria-pressed', 'false'));
+  updateStemMix();
   startPlayback();
+});
+
+stemButtons.forEach((button) => {
+  button.addEventListener('click', () => {
+    button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') === 'false'));
+    updateStemMix();
+  });
 });
 
 applyMix();
