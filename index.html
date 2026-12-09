@@ -6,7 +6,7 @@
     <meta name="description" content="A live audiovisual mixer for the Moss Side People's Nursery scene." />
     <link rel="icon" type="image/png" href="./media/lb-logo.png" />
     <link rel="apple-touch-icon" href="./media/lb-logo.png" />
-    <link rel="stylesheet" href="./styles.css?v=8" />
+    <link rel="stylesheet" href="./styles.css?v=9" />
     <title>Tool 02</title>
   </head>
   <body>
@@ -34,32 +34,18 @@
       <section class="controls" aria-label="Linked audio and image controls">
         <div class="mix-heading">
           <h1>Moss Side People’s Nursery</h1>
-          <p>Move each object up or down to change the sound and image together.</p>
+          <p id="tableHint">Drag freely or use arrow keys. Move farther back to increase the effect.</p>
         </div>
-        <div class="mix-grid">
-          <div class="mix-control">
-            <div class="mix-label"><label for="speed">Speed</label><output id="speedValue" for="speed">1.00×</output></div>
-            <input id="speed" type="range" orient="vertical" aria-orientation="vertical" min="0.5" max="2" step="0.05" value="1" aria-describedby="speedHint" />
-            <p id="speedHint">Tape pitch · Motion</p>
-          </div>
-          <div class="mix-control">
-            <div class="mix-label"><label for="filter">Filter</label><output id="filterValue" for="filter">0%</output></div>
-            <input id="filter" type="range" orient="vertical" aria-orientation="vertical" min="0" max="100" value="0" aria-describedby="filterHint" />
-            <p id="filterHint">Low-pass · Blur</p>
-          </div>
-          <div class="mix-control">
-            <div class="mix-label"><label for="echo">Echo</label><output id="echoValue" for="echo">0%</output></div>
-            <input id="echo" type="range" orient="vertical" aria-orientation="vertical" min="0" max="100" value="0" aria-describedby="echoHint" />
-            <p id="echoHint">Delay · Frame trails</p>
-          </div>
-          <div class="mix-control">
-            <div class="mix-label"><label for="level">Level</label><output id="levelValue" for="level">100%</output></div>
-            <input id="level" type="range" orient="vertical" aria-orientation="vertical" min="0" max="100" value="100" aria-describedby="levelHint" />
-            <p id="levelHint">Volume · Brightness</p>
-          </div>
+        <div class="table" id="table" aria-label="Mixer surface">
+          <div class="table-edge" aria-hidden="true"></div>
+          <div class="table-top" aria-hidden="true"></div>
+          <button type="button" class="object" data-effect="speed" aria-describedby="tableHint">Speed <span id="speedValue">1.00×</span></button>
+          <button type="button" class="object" data-effect="filter" aria-describedby="tableHint">Filter <span id="filterValue">0%</span></button>
+          <button type="button" class="object" data-effect="echo" aria-describedby="tableHint">Echo <span id="echoValue">0%</span></button>
+          <button type="button" class="object" data-effect="level" aria-describedby="tableHint">Level <span id="levelValue">100%</span></button>
         </div>
       </section>
     </main>
-    <script type="module" src="./player.js?v=12"></script>
+    <script type="module" src="./player.js?v=13"></script>
   </body>
 </html>

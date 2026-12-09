@@ -6,10 +6,66 @@ const playButton = document.querySelector('#playButton');
 const playLabel = document.querySelector('#playButtonLabel');
 const resetButton = document.querySelector('#resetButton');
 const status = document.querySelector('#status');
-const controls = ['speed', 'filter', 'echo', 'level'].map((id) => ({
-  input: document.getElementById(id),
-  output: document.getElementById(id + 'Value'),
+const table = document.querySelector('#table');
+const controls = [
+  { id: 'speed', homeX: 0.13, homeDepth: 1 / 3 },
+  { id: 'filter', homeX: 0.38, homeDepth: 0 },
+  { id: 'echo', homeX: 0.63, homeDepth: 0 },
+  { id: 'level', homeX: 0.87, homeDepth: 1 },
+].map((control) => ({
+  ...control,
+  x: control.homeX,
+  depth: control.homeDepth,
+  object: table.querySelector(`[data-effect="${control.id}"]`),
+  output: document.getElementById(control.id + 'Value'),
 }));
+
+const clamp = (value) => Math.min(1, Math.max(0, value));
+const projectX = (x, depth) => (x - 0.5) * (1 - 0.28 * depth) + 0.5;
+
+function placeObject({ object, x, depth }) {
+  object.style.left = `${projectX(x, depth) * 100}%`;
+  object.style.top = `${86 - depth * 70}%`;
+  object.style.zIndex = String(2 + Math.round((1 - depth) * 100));
+}
+
+function bindObject(control) {
+  const { object } = control;
+  let drag;
+  object.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || drag) return;
+    const piece = object.getBoundingClientRect();
+    drag = {
+      id: event.pointerId,
+      offsetX: event.clientX - (piece.left + piece.width / 2),
+      offsetY: event.clientY - (piece.top + piece.height / 2),
+    };
+    object.setPointerCapture(event.pointerId);
+  });
+  object.addEventListener('pointermove', (event) => {
+    if (drag?.id !== event.pointerId) return;
+    const rect = table.getBoundingClientRect();
+    const screenX = (event.clientX - drag.offsetX - rect.left) / rect.width;
+    const screenY = (event.clientY - drag.offsetY - rect.top) / rect.height;
+    control.depth = clamp((0.86 - screenY) / 0.70);
+    control.x = clamp((screenX - 0.5) / (1 - 0.28 * control.depth) + 0.5);
+    applyMix();
+  });
+  object.addEventListener('lostpointercapture', () => { drag = undefined; });
+  object.addEventListener('keydown', (event) => {
+    switch (event.key) {
+      case 'ArrowLeft': control.x = clamp(control.x - 0.05); break;
+      case 'ArrowRight': control.x = clamp(control.x + 0.05); break;
+      case 'ArrowUp': control.depth = clamp(control.depth + 0.05); break;
+      case 'ArrowDown': control.depth = clamp(control.depth - 0.05); break;
+      case 'Home': control.depth = 0; break;
+      case 'End': control.depth = 1; break;
+      default: return;
+    }
+    event.preventDefault();
+    applyMix();
+  });
+}
 
 let audio;
 let trailFrame = null;
@@ -69,11 +125,13 @@ function drawTrail() {
 }
 
 function applyMix() {
-  const [speed, filter, echo, level] = controls.map(({ input, output }) => {
-    const value = input.valueAsNumber;
-    output.value = input.id === 'speed' ? `${value.toFixed(2)}×` : `${value}%`;
-    input.setAttribute('aria-valuetext', output.value);
-    return input.id === 'speed' ? value : value / 100;
+  const [speed, filter, echo, level] = controls.map((control) => {
+    const { id, depth, output } = control;
+    placeObject(control);
+    const value = id === 'speed' ? 0.5 + 1.5 * depth : depth;
+    const label = id === 'speed' ? `${value.toFixed(2)}×` : `${Math.round(value * 100)}%`;
+    if (output.textContent !== label) output.textContent = label;
+    return value;
   });
 
   video.playbackRate = speed;
@@ -135,7 +193,7 @@ function togglePlayback() {
 
 video.preservesPitch = false;
 if ('webkitPreservesPitch' in video) video.webkitPreservesPitch = false;
-controls.forEach(({ input }) => input.addEventListener('input', applyMix));
+controls.forEach(bindObject);
 playButton.addEventListener('click', togglePlayback);
 video.addEventListener('click', togglePlayback);
 video.addEventListener('play', updateTransport);
@@ -146,7 +204,10 @@ video.addEventListener('seeked', updateTransport);
 video.addEventListener('error', () => showError('The video could not load. Reload the page to try again.'));
 
 resetButton.addEventListener('click', () => {
-  controls.forEach(({ input }) => { input.value = input.defaultValue; });
+  controls.forEach((control) => {
+    control.x = control.homeX;
+    control.depth = control.homeDepth;
+  });
   if (audio) audio.wet.gain.setValueAtTime(0, audio.context.currentTime);
   applyMix();
   clearTrail();
