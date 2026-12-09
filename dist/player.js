@@ -1,318 +1,157 @@
 const video = document.querySelector('#video');
-const audio = document.querySelector('#audio');
+const picture = document.querySelector('.picture');
+const trail = document.querySelector('#trail');
+const trailContext = trail.getContext('2d');
 const playButton = document.querySelector('#playButton');
-const playButtonLabel = document.querySelector('#playButtonLabel');
-const audioSpeed = document.querySelector('#audioSpeed');
-const videoSpeed = document.querySelector('#videoSpeed');
-const audioSpeedValue = document.querySelector('#audioSpeedValue');
-const videoSpeedValue = document.querySelector('#videoSpeedValue');
-const lockButton = document.querySelector('#lockButton');
-const lockButtonLabel = document.querySelector('#lockButtonLabel');
+const playLabel = document.querySelector('#playButtonLabel');
 const resetButton = document.querySelector('#resetButton');
 const status = document.querySelector('#status');
+const controls = ['speed', 'filter', 'echo', 'level'].map((id) => ({
+  input: document.getElementById(id),
+  output: document.getElementById(id + 'Value'),
+}));
 
-let speedsLocked = false;
-let hasStartedSound = false;
-let lockedSpeedOffset = 0;
-let audioContext = null;
-let audioBuffer = null;
-let audioBufferPromise = null;
-let audioSource = null;
-let audioOffset = 0;
-let audioStartedAt = 0;
-let audioRate = 1;
-let tapeAudioIsPlaying = false;
-let useElementFallback = false;
+let audio;
+let trailFrame = null;
+let previousVideoTime = -1;
+let echoAmount = 0;
+let starting = false;
 
-audio.dataset.playbackState = 'paused';
+function setupAudio() {
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  const context = new AudioContext();
+  const source = context.createMediaElementSource(video);
+  const filter = context.createBiquadFilter();
+  const dry = context.createGain();
+  const filtered = context.createGain();
+  const delay = context.createDelay(1);
+  const feedback = context.createGain();
+  const wet = context.createGain();
+  const level = context.createGain();
+  const transport = context.createGain();
 
-const formatRate = (value) => `${Number(value).toFixed(2)}×`;
-const minimumRate = Number(audioSpeed.min);
-const maximumRate = Number(audioSpeed.max);
+  filter.type = 'lowpass';
+  filter.Q.value = 0;
+  delay.delayTime.value = 0.28;
+  transport.gain.value = 0;
+  filtered.gain.value = 0;
+  wet.gain.value = 0;
+  feedback.gain.value = 0;
 
-function clampRate(value) {
-  return Math.min(maximumRate, Math.max(minimumRate, value));
+  source.connect(dry).connect(level);
+  source.connect(filter).connect(filtered).connect(level);
+  level.connect(transport).connect(context.destination);
+  level.connect(delay).connect(wet).connect(transport);
+  delay.connect(feedback).connect(delay);
+  return { context, filter, dry, filtered, wet, feedback, level, transport };
 }
 
-function setLockedRatesFromAudio(value) {
-  let nextAudioRate = Number(value);
-  let nextVideoRate = nextAudioRate + lockedSpeedOffset;
-
-  if (nextVideoRate > maximumRate) {
-    nextVideoRate = maximumRate;
-    nextAudioRate = maximumRate - lockedSpeedOffset;
-  } else if (nextVideoRate < minimumRate) {
-    nextVideoRate = minimumRate;
-    nextAudioRate = minimumRate - lockedSpeedOffset;
-  }
-
-  audioSpeed.value = String(clampRate(nextAudioRate));
-  videoSpeed.value = String(clampRate(nextVideoRate));
+function clearTrail() {
+  if (trailFrame !== null) cancelAnimationFrame(trailFrame);
+  trailFrame = null;
+  previousVideoTime = -1;
+  trailContext.clearRect(0, 0, trail.width, trail.height);
 }
 
-function setLockedRatesFromVideo(value) {
-  let nextVideoRate = Number(value);
-  let nextAudioRate = nextVideoRate - lockedSpeedOffset;
+function drawTrail() {
+  trailFrame = null;
+  if (video.paused || !echoAmount) return;
 
-  if (nextAudioRate > maximumRate) {
-    nextAudioRate = maximumRate;
-    nextVideoRate = maximumRate + lockedSpeedOffset;
-  } else if (nextAudioRate < minimumRate) {
-    nextAudioRate = minimumRate;
-    nextVideoRate = minimumRate + lockedSpeedOffset;
-  }
-
-  audioSpeed.value = String(clampRate(nextAudioRate));
-  videoSpeed.value = String(clampRate(nextVideoRate));
-}
-
-function getLockedStatus() {
-  return `Speeds locked: audio ${formatRate(audioSpeed.value)}, video ${formatRate(videoSpeed.value)}.`;
-}
-
-function setStatus(message) {
-  status.textContent = message;
-}
-
-function updatePlaybackButton(isPlaying) {
-  playButton.setAttribute('aria-pressed', String(isPlaying));
-  playButtonLabel.textContent = isPlaying ? 'Pause' : 'Play';
-}
-
-function updateRateDisplay() {
-  audioSpeedValue.value = formatRate(audioSpeed.value);
-  audioSpeedValue.textContent = formatRate(audioSpeed.value);
-  videoSpeedValue.value = formatRate(videoSpeed.value);
-  videoSpeedValue.textContent = formatRate(videoSpeed.value);
-}
-
-async function ensureTapeAudio() {
-  if (audioBuffer || useElementFallback) return;
-  if (audioBufferPromise) return audioBufferPromise;
-
-  audioBufferPromise = (async () => {
-    try {
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass) throw new Error('Web Audio is unavailable.');
-
-      audioContext = new AudioContextClass();
-      const response = await fetch(audio.currentSrc || audio.src);
-      if (!response.ok) throw new Error('The soundtrack could not be loaded.');
-
-      audioBuffer = await audioContext.decodeAudioData(await response.arrayBuffer());
-      audio.dataset.engine = 'webaudio-varispeed';
-    } catch {
-      useElementFallback = true;
-      audio.dataset.engine = 'media-element';
-      audio.preservesPitch = false;
-      if ('webkitPreservesPitch' in audio) audio.webkitPreservesPitch = false;
+  if (video.readyState >= 2 && video.currentTime !== previousVideoTime) {
+    if (video.currentTime < previousVideoTime) {
+      trailContext.clearRect(0, 0, trail.width, trail.height);
     }
-  })();
-
-  return audioBufferPromise;
-}
-
-function getTapeAudioDuration() {
-  return useElementFallback ? audio.duration : audioBuffer?.duration;
-}
-
-function getTapeAudioTime() {
-  if (useElementFallback) return audio.currentTime;
-  if (!audioBuffer) return audioOffset;
-
-  const elapsed = tapeAudioIsPlaying ? (audioContext.currentTime - audioStartedAt) * audioRate : 0;
-  return (audioOffset + elapsed) % audioBuffer.duration;
-}
-
-function stopBufferSource(preservePosition = true) {
-  if (!audioSource) {
-    tapeAudioIsPlaying = false;
-    audio.dataset.playbackState = 'paused';
-    return;
+    trailContext.globalAlpha = previousVideoTime < 0 ? 1 : 0.32 - 0.25 * echoAmount;
+    trailContext.drawImage(video, 0, 0, trail.width, trail.height);
+    previousVideoTime = video.currentTime;
   }
-
-  if (preservePosition) audioOffset = getTapeAudioTime();
-  audioSource.onended = null;
-  audioSource.stop();
-  audioSource.disconnect();
-  audioSource = null;
-  tapeAudioIsPlaying = false;
-  audio.dataset.playbackState = 'paused';
+  trailFrame = requestAnimationFrame(drawTrail);
 }
 
-function startBufferSource() {
-  if (!audioBuffer || !audioContext) return;
+function applyMix() {
+  const [speed, filter, echo, level] = controls.map(({ input, output }) => {
+    const value = input.valueAsNumber;
+    output.value = input.id === 'speed' ? `${value.toFixed(2)}×` : `${value}%`;
+    input.setAttribute('aria-valuetext', output.value);
+    return input.id === 'speed' ? value : value / 100;
+  });
 
-  stopBufferSource(false);
-  audioOffset %= audioBuffer.duration;
-  audioSource = audioContext.createBufferSource();
-  audioSource.buffer = audioBuffer;
-  audioSource.loop = true;
-  audioSource.playbackRate.value = audioRate;
-  audioSource.connect(audioContext.destination);
-  audioStartedAt = audioContext.currentTime;
-  audioSource.start(0, audioOffset);
-  tapeAudioIsPlaying = true;
-  audio.dataset.playbackState = 'playing';
-}
+  video.playbackRate = speed;
+  picture.style.filter = `brightness(${level}) blur(${filter * 7}px)`;
+  echoAmount = echo;
+  trail.style.opacity = String(echo * 0.8);
+  if (!echo) clearTrail();
+  else if (!video.paused && trailFrame === null) drawTrail();
 
-async function playTapeAudio() {
-  await ensureTapeAudio();
-
-  if (useElementFallback) {
-    audio.playbackRate = audioRate;
-    await audio.play();
-    audio.dataset.playbackState = 'playing';
-    return;
+  if (audio) {
+    const now = audio.context.currentTime;
+    audio.filter.frequency.setTargetAtTime(19000 * (420 / 19000) ** filter, now, 0.025);
+    audio.dry.gain.setTargetAtTime(filter === 0 ? 1 : 0, now, 0.025);
+    // Bypass the filter entirely at zero.
+    audio.filtered.gain.setTargetAtTime(filter === 0 ? 0 : 1, now, 0.025);
+    audio.wet.gain.setTargetAtTime(echo * 0.45, now, 0.025);
+    audio.feedback.gain.setTargetAtTime(echo * 0.4, now, 0.025);
+    audio.level.gain.setTargetAtTime(level, now, 0.025);
   }
-
-  await audioContext.resume();
-  if (!tapeAudioIsPlaying) startBufferSource();
 }
 
-function pauseTapeAudio() {
-  if (useElementFallback) {
-    audio.pause();
-    audio.dataset.playbackState = 'paused';
-    return;
+function updateTransport() {
+  const playing = !video.paused && !video.ended;
+  playButton.setAttribute('aria-pressed', String(playing));
+  playLabel.textContent = playing ? 'Pause' : 'Play';
+  if (audio) {
+    audio.transport.gain.setTargetAtTime(playing ? 1 : 0, audio.context.currentTime, 0.01);
   }
-
-  stopBufferSource(true);
+  if (playing && echoAmount && trailFrame === null) drawTrail();
+  if (!playing) clearTrail();
 }
 
-function isTapeAudioPaused() {
-  return useElementFallback ? audio.paused : !tapeAudioIsPlaying;
-}
-
-function seekTapeAudio(time) {
-  const duration = getTapeAudioDuration();
-  if (!Number.isFinite(time) || !Number.isFinite(duration) || duration <= 0) return;
-
-  const nextOffset = ((time % duration) + duration) % duration;
-  if (useElementFallback) {
-    audio.currentTime = nextOffset;
-    return;
-  }
-
-  const wasPlaying = tapeAudioIsPlaying;
-  stopBufferSource(false);
-  audioOffset = nextOffset;
-  if (wasPlaying) startBufferSource();
-}
-
-function setTapeAudioRate(rate) {
-  if (rate === audioRate) {
-    if (useElementFallback) audio.playbackRate = rate;
-    return;
-  }
-
-  if (useElementFallback) {
-    audioRate = rate;
-    audio.playbackRate = rate;
-    return;
-  }
-
-  const wasPlaying = tapeAudioIsPlaying;
-  if (wasPlaying) stopBufferSource(true);
-  audioRate = rate;
-  if (wasPlaying) startBufferSource();
-}
-
-function applyRates() {
-  setTapeAudioRate(Number(audioSpeed.value));
-  video.playbackRate = Number(videoSpeed.value);
-  updateRateDisplay();
+function showError(message) {
+  status.textContent = message;
+  status.hidden = false;
 }
 
 async function startPlayback() {
-  const shouldAlignFromVideo = !hasStartedSound;
-  hasStartedSound = true;
-
+  if (starting) return;
+  starting = true;
+  status.hidden = true;
   try {
-    await ensureTapeAudio();
-    if (audioContext) await audioContext.resume();
-    if (shouldAlignFromVideo) seekTapeAudio(video.currentTime);
-    await Promise.all([video.play(), playTapeAudio()]);
-    updatePlaybackButton(true);
+    audio ??= setupAudio();
+    applyMix();
+    await Promise.all([audio.context.resume(), video.play()]);
   } catch {
-    hasStartedSound = false;
     video.pause();
-    pauseTapeAudio();
-    updatePlaybackButton(false);
-    setStatus('Select play to start the video and sound together.');
+    showError('Playback could not start. Press Play to try again.');
+  } finally {
+    starting = false;
+    updateTransport();
   }
 }
 
-function pausePlayback() {
-  video.pause();
-  pauseTapeAudio();
-  updatePlaybackButton(false);
+function togglePlayback() {
+  if (video.paused) startPlayback();
+  else video.pause();
 }
 
-playButton.addEventListener('click', () => {
-  if (video.paused || isTapeAudioPaused()) {
-    startPlayback();
-  } else {
-    pausePlayback();
-  }
-});
+video.preservesPitch = false;
+if ('webkitPreservesPitch' in video) video.webkitPreservesPitch = false;
+controls.forEach(({ input }) => input.addEventListener('input', applyMix));
+playButton.addEventListener('click', togglePlayback);
+video.addEventListener('click', togglePlayback);
+video.addEventListener('play', updateTransport);
+video.addEventListener('pause', updateTransport);
+video.addEventListener('ended', updateTransport);
+video.addEventListener('seeking', clearTrail);
+video.addEventListener('seeked', updateTransport);
+video.addEventListener('error', () => showError('The video could not load. Reload the page to try again.'));
 
-audioSpeed.addEventListener('input', () => {
-  if (speedsLocked) setLockedRatesFromAudio(audioSpeed.value);
-  applyRates();
-  setStatus(speedsLocked ? getLockedStatus() : 'Audio speed adjusted independently.');
-});
-
-videoSpeed.addEventListener('input', () => {
-  if (speedsLocked) setLockedRatesFromVideo(videoSpeed.value);
-  applyRates();
-  setStatus(speedsLocked ? getLockedStatus() : 'Video speed adjusted independently.');
-});
-
-lockButton.addEventListener('click', () => {
-  speedsLocked = !speedsLocked;
-  lockButton.setAttribute('aria-pressed', String(speedsLocked));
-  lockButtonLabel.textContent = speedsLocked ? 'Unlock speeds' : 'Lock speeds';
-
-  if (speedsLocked) {
-    lockedSpeedOffset = Number(videoSpeed.value) - Number(audioSpeed.value);
-    setStatus(getLockedStatus());
-  } else {
-    setStatus('Audio and video speeds are independent.');
-  }
-});
-
-resetButton.addEventListener('click', async () => {
-  audioSpeed.value = '1';
-  videoSpeed.value = '1';
-  if (speedsLocked) lockedSpeedOffset = 0;
-  applyRates();
-  pausePlayback();
+resetButton.addEventListener('click', () => {
+  controls.forEach(({ input }) => { input.value = input.defaultValue; });
+  if (audio) audio.wet.gain.setValueAtTime(0, audio.context.currentTime);
+  applyMix();
+  clearTrail();
   video.currentTime = 0;
-  seekTapeAudio(0);
-  hasStartedSound = false;
-  await startPlayback();
-
-  if (hasStartedSound) setStatus('Resynced from the beginning at 1.00×.');
+  startPlayback();
 });
 
-video.addEventListener('click', () => {
-  if (!hasStartedSound || video.paused || isTapeAudioPaused()) {
-    startPlayback();
-  } else {
-    pausePlayback();
-  }
-});
-
-video.addEventListener('play', () => {
-  updatePlaybackButton(true);
-});
-
-video.addEventListener('pause', () => {
-  // Ignore a delayed pause event from the playback session that Resync just replaced.
-  if (!video.paused) return;
-  updatePlaybackButton(false);
-  pauseTapeAudio();
-});
-
-applyRates();
+applyMix();

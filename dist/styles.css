@@ -74,16 +74,15 @@ button {
   width: min(1100px, 100%);
   min-height: 100svh;
   margin: 0 auto;
-  padding: clamp(24px, 5vh, 56px) clamp(18px, 4vw, 52px) 28px;
+  padding: 78px clamp(18px, 4vw, 52px) 28px;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: 1fr auto;
   gap: clamp(28px, 5vh, 56px);
 }
 
 .video-stage {
   position: relative;
   display: grid;
-  grid-template-rows: minmax(0, auto) auto;
   align-content: center;
   justify-items: center;
   gap: 14px;
@@ -95,7 +94,6 @@ button {
   width: auto;
   max-width: 100%;
   height: auto;
-  max-height: min(64svh, 720px);
   object-fit: contain;
   background: #000;
 }
@@ -141,43 +139,111 @@ button {
   border-right: 3px solid currentColor;
 }
 
-.controls {
-  width: min(720px, 100%);
-  margin: 0 auto;
-  display: grid;
-  row-gap: 24px;
+
+.picture {
+  position: relative;
+  width: min(800px, 100%, 96svh);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #080808;
 }
 
-.speed-stack {
-  display: grid;
-  gap: 8px;
+.picture .video,
+.picture canvas {
+  width: 100%;
+  height: 100%;
 }
 
-.speed-control {
-  display: grid;
-  gap: 7px;
-  padding: 0 2px;
+.picture canvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
 }
 
-.speed-control + .speed-control {
-  margin-top: 4px;
-}
-
-.speed-control__heading {
+.transport {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  font-size: 0.875rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
 }
 
-.speed-control output {
-  min-width: 4.25rem;
-  color: #aaa;
-  text-align: right;
+.controls {
+  width: min(800px, 100%);
+  margin: 0 auto;
+}
+
+.mix-heading {
+  margin-bottom: 16px;
+}
+
+.mix-heading h1 {
+  margin: 0 0 5px;
+  font-size: clamp(1.2rem, 3vw, 1.65rem);
+  font-weight: inherit;
+}
+
+.mix-heading p,
+.mix-control p {
+  margin: 0;
+  color: #a4a4a4;
+  font-size: 0.875rem;
+}
+
+.mix-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid #444;
+}
+
+.mix-control {
+  display: grid;
+  gap: 6px;
+  padding: 14px 14px 12px;
+  border-bottom: 1px solid #444;
+}
+
+.mix-control + .mix-control {
+  border-left: 1px solid #444;
+}
+
+.mix-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.mix-label output {
+  color: #bcbcbc;
   font-variant-numeric: tabular-nums;
+  font-size: 0.875rem;
+}
+
+.control-button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #777;
+  border-radius: 999px;
+  background: #080808;
+  cursor: pointer;
+}
+
+.control-button:hover,
+.control-button:focus-visible {
+  border-color: #fff;
+}
+
+#status {
+  grid-column: 1;
+  margin: 0;
+  color: #efb6a4;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .mix-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mix-control:nth-child(odd) { border-left: 0; }
 }
 
 input[type="range"] {
@@ -197,22 +263,6 @@ input[type="range"]::-webkit-slider-runnable-track {
 input[type="range"]::-moz-range-track {
   height: 2px;
   background: #646464;
-}
-
-.speed-control--audio input[type="range"]::-webkit-slider-runnable-track {
-  background: #e8e8e8;
-}
-
-.speed-control--audio input[type="range"]::-moz-range-track {
-  background: #e8e8e8;
-}
-
-.speed-control--video input[type="range"]::-webkit-slider-runnable-track {
-  background: #686868;
-}
-
-.speed-control--video input[type="range"]::-moz-range-track {
-  background: #686868;
 }
 
 input[type="range"]::-webkit-slider-thumb {
@@ -235,152 +285,9 @@ input[type="range"]::-moz-range-thumb {
   box-shadow: 0 0 0 1px #fff;
 }
 
-.speed-control--video input[type="range"]::-webkit-slider-thumb {
-  background: #8d8d8d;
-  box-shadow: 0 0 0 1px #8d8d8d;
-}
-
-.speed-control--video input[type="range"]::-moz-range-thumb {
-  background: #8d8d8d;
-  box-shadow: 0 0 0 1px #8d8d8d;
-}
-
 input[type="range"]:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 4px;
-}
-
-.speed-scale {
-  position: relative;
-  height: 0.9rem;
-  margin: 0 11px;
-  color: #666;
-  font-size: 0.72rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.speed-scale span {
-  position: absolute;
-  top: 0;
-  left: var(--scale-position);
-  transform: translateX(-50%);
-  white-space: nowrap;
-}
-
-.speed-scale span:nth-child(1) {
-  --scale-position: 0%;
-}
-
-.speed-scale span:nth-child(2) {
-  --scale-position: 23.076923%;
-}
-
-.speed-scale span:nth-child(3) {
-  --scale-position: 48.717949%;
-}
-
-.speed-scale span:nth-child(4) {
-  --scale-position: 74.358974%;
-}
-
-.speed-scale span:nth-child(5) {
-  --scale-position: 100%;
-}
-
-.control-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-}
-
-.control-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  min-width: 154px;
-  min-height: 44px;
-  padding: 10px 16px;
-  border: 1px solid #5d5d5d;
-  border-radius: 2px;
-  background: #080808;
-  cursor: pointer;
-  transition: border-color 160ms ease, background 160ms ease;
-}
-
-.control-button:hover,
-.control-button:focus-visible,
-.control-button[aria-pressed="true"] {
-  border-color: #fff;
-  background: #171717;
-}
-
-.control-button:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 3px;
-}
-
-.lock-icon {
-  position: relative;
-  width: 13px;
-  height: 11px;
-  margin-top: 4px;
-  border: 1.5px solid currentColor;
-  border-radius: 1px;
-}
-
-.lock-icon::before {
-  content: "";
-  position: absolute;
-  left: 2px;
-  bottom: 9px;
-  width: 7px;
-  height: 7px;
-  border: 1.5px solid currentColor;
-  border-bottom: 0;
-  border-radius: 7px 7px 0 0;
-}
-
-.control-button[aria-pressed="false"] .lock-icon::before {
-  transform: translateX(3px);
-}
-
-.reset-icon {
-  font-size: 1.25rem;
-  line-height: 1;
-}
-
-.status {
-  min-height: 1.25rem;
-  margin: -10px 0 0;
-  color: #777;
-  font-size: 0.8rem;
-  line-height: 1.5;
-  text-align: center;
-}
-
-@media (max-width: 640px) {
-  .player-shell {
-    grid-template-rows: minmax(280px, 1fr) auto;
-    gap: 28px;
-  }
-
-  .video {
-    max-height: 54svh;
-  }
-
-  .controls {
-    width: 100%;
-  }
-
-  .speed-scale {
-    font-size: 0.65rem;
-  }
-
-  .control-button {
-    flex: 1 1 145px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
