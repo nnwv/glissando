@@ -152,6 +152,21 @@ button {
   height: 100%;
 }
 
+.picture:fullscreen {
+  max-width: none;
+}
+
+.fullscreen-exit {
+  display: none;
+}
+
+.picture:fullscreen .fullscreen-exit {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  display: block;
+}
+
 .picture canvas {
   position: absolute;
   inset: 0;
@@ -164,7 +179,7 @@ button {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
+  gap: clamp(4px, 2vw, 10px);
 }
 
 .controls {

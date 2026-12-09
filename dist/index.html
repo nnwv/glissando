@@ -6,7 +6,7 @@
     <meta name="description" content="A live audiovisual mixer for the Moss Side People's Nursery scene." />
     <link rel="icon" type="image/png" href="./media/lb-logo.png" />
     <link rel="apple-touch-icon" href="./media/lb-logo.png" />
-    <link rel="stylesheet" href="./styles.css?v=9" />
+    <link rel="stylesheet" href="./styles.css?v=10" />
     <title>Tool 02</title>
   </head>
   <body>
@@ -20,6 +20,7 @@
           <video id="video" class="video" src="./media/moss-side-peoples-nursery-web.mp4"
             loop playsinline preload="auto" aria-label="Moss Side People's Nursery scene"></video>
           <canvas id="trail" width="640" height="360" aria-hidden="true"></canvas>
+          <button id="exitFullscreen" class="control-button fullscreen-exit" type="button">Exit fullscreen</button>
         </div>
         <div class="transport">
           <button id="playButton" class="play-button" type="button" aria-pressed="false">
@@ -27,6 +28,7 @@
             <span id="playButtonLabel">Play</span>
           </button>
           <button id="resetButton" class="control-button" type="button">Reset mix</button>
+          <button id="fullscreenButton" class="control-button" type="button">Fullscreen</button>
         </div>
         <p id="status" role="status" hidden></p>
       </section>
@@ -46,6 +48,6 @@
         </div>
       </section>
     </main>
-    <script type="module" src="./player.js?v=13"></script>
+    <script type="module" src="./player.js?v=14"></script>
   </body>
 </html>

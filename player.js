@@ -5,13 +5,16 @@ const trailContext = trail.getContext('2d');
 const playButton = document.querySelector('#playButton');
 const playLabel = document.querySelector('#playButtonLabel');
 const resetButton = document.querySelector('#resetButton');
+const fullscreenButton = document.querySelector('#fullscreenButton');
+const exitFullscreen = document.querySelector('#exitFullscreen');
 const status = document.querySelector('#status');
 const table = document.querySelector('#table');
+const maximumLevel = 1.5;
 const controls = [
   { id: 'speed', homeX: 0.13, homeDepth: 1 / 3 },
   { id: 'filter', homeX: 0.38, homeDepth: 0 },
   { id: 'echo', homeX: 0.63, homeDepth: 0 },
-  { id: 'level', homeX: 0.87, homeDepth: 1 },
+  { id: 'level', homeX: 0.87, homeDepth: 1 / maximumLevel },
 ].map((control) => ({
   ...control,
   x: control.homeX,
@@ -128,7 +131,9 @@ function applyMix() {
   const [speed, filter, echo, level] = controls.map((control) => {
     const { id, depth, output } = control;
     placeObject(control);
-    const value = id === 'speed' ? 0.5 + 1.5 * depth : depth;
+    let value = depth;
+    if (id === 'speed') value = 0.5 + 1.5 * depth;
+    if (id === 'level') value *= maximumLevel;
     const label = id === 'speed' ? `${value.toFixed(2)}×` : `${Math.round(value * 100)}%`;
     if (output.textContent !== label) output.textContent = label;
     return value;
@@ -169,6 +174,21 @@ function showError(message) {
   status.hidden = false;
 }
 
+async function enterFullscreen() {
+  try {
+    if (document.fullscreenEnabled && picture.requestFullscreen) {
+      await picture.requestFullscreen();
+      exitFullscreen.focus();
+    } else if (video.webkitEnterFullscreen) {
+      video.webkitEnterFullscreen();
+    } else {
+      showError('Fullscreen is unavailable in this browser.');
+    }
+  } catch {
+    showError('Fullscreen could not open. Try again once the video has loaded.');
+  }
+}
+
 async function startPlayback() {
   if (starting) return;
   starting = true;
@@ -195,6 +215,13 @@ video.preservesPitch = false;
 if ('webkitPreservesPitch' in video) video.webkitPreservesPitch = false;
 controls.forEach(bindObject);
 playButton.addEventListener('click', togglePlayback);
+fullscreenButton.addEventListener('click', enterFullscreen);
+exitFullscreen.addEventListener('click', () => document.exitFullscreen());
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && document.activeElement === exitFullscreen) {
+    fullscreenButton.focus();
+  }
+});
 video.addEventListener('click', togglePlayback);
 video.addEventListener('play', updateTransport);
 video.addEventListener('pause', updateTransport);
