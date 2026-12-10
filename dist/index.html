@@ -6,7 +6,7 @@
     <meta name="description" content="A live audiovisual mixer for the Moss Side People's Nursery scene." />
     <link rel="icon" type="image/png" href="./media/lb-logo.png" />
     <link rel="apple-touch-icon" href="./media/lb-logo.png" />
-    <link rel="stylesheet" href="./styles.css?v=14" />
+    <link rel="stylesheet" href="./styles.css?v=15" />
     <title>Tool 02</title>
   </head>
   <body>
@@ -22,105 +22,98 @@
               loop playsinline preload="auto" aria-label="Moss Side People's Nursery scene"></video>
             <canvas id="trail" width="640" height="360" aria-hidden="true"></canvas>
           </div>
-          <button id="exitFullscreen" class="control-button fullscreen-exit" type="button">Exit fullscreen</button>
+          <button id="fullscreenButton" class="fullscreen-button" type="button" aria-label="Enter fullscreen" title="Enter fullscreen">
+            <span aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          </button>
         </div>
+        <p id="status" role="status" hidden></p>
+      </section>
+
+      <section class="controls" aria-label="Linked audio and image controls">
         <div class="transport">
           <button id="playButton" class="play-button" type="button" aria-pressed="false">
             <span class="play-button__icon" aria-hidden="true"></span>
             <span id="playButtonLabel">Play</span>
           </button>
           <button id="resetButton" class="control-button" type="button">Reset mix</button>
-          <button id="fullscreenButton" class="control-button" type="button">Fullscreen</button>
         </div>
-        <p id="status" role="status" hidden></p>
-      </section>
-
-      <section class="controls" aria-label="Linked audio and image controls">
         <label class="preset-control" for="preset">Mix preset
-          <select id="preset">
-            <option value="original">Original</option>
-            <option value="tape">Slow Tape · Speed + Filter</option>
-            <option value="space">Deep Space · Echo + Distance</option>
-            <option value="cut">Cut &amp; Grit · Stutter + Drive</option>
-            <option value="wide">Off Center · Pan + Level</option>
-            <option value="custom" disabled>Custom</option>
-          </select>
+          <input id="preset" type="range" min="0" max="4" step="1" value="0"
+              data-values="original|tape|space|cut|wide" data-labels="Original|Slow Tape · Speed + Filter|Deep Space · Echo + Distance|Cut &amp; Grit · Stutter + Drive|Off Center · Pan + Level"
+              title="Audition a combination of effects" />
+            <output for="preset">Original</output>
         </label>
         <div class="effect-panel" role="group" aria-label="Effects">
           <label for="speed">Speed
-            <select id="speed">
-              <option value="0.5">0.50×</option>
-              <option value="1" selected>1.00×</option>
-              <option value="1.5">1.50×</option>
-              <option value="2">2.00×</option>
-            </select>
+            <input id="speed" type="range" min="0" max="3" step="1" value="1"
+              data-values="0.5|1|1.5|2" data-labels="0.50×|1.00×|1.50×|2.00×"
+              title="Change playback speed and tape pitch together" />
+            <output for="speed">1.00×</output>
           </label>
           <label for="filter">Filter
-            <select id="filter">
-              <option value="0" selected>0%</option>
-              <option value="0.33">33%</option>
-              <option value="0.67">67%</option>
-              <option value="1">100%</option>
-            </select>
+            <input id="filter" type="range" min="0" max="3" step="1" value="0"
+              data-values="0|0.33|0.67|1" data-labels="0%|33%|67%|100%"
+              title="Muffle the sound and blur the image" />
+            <output for="filter">0%</output>
           </label>
           <label for="echo">Echo
-            <select id="echo">
-              <option value="0" selected>0%</option>
-              <option value="0.33">33%</option>
-              <option value="0.67">67%</option>
-              <option value="1">100%</option>
-            </select>
+            <input id="echo" type="range" min="0" max="3" step="1" value="0"
+              data-values="0|0.33|0.67|1" data-labels="0%|33%|67%|100%"
+              title="Add audio repeats and frame trails" />
+            <output for="echo">0%</output>
           </label>
           <label for="level">Level
-            <select id="level">
-              <option value="0">0%</option>
-              <option value="0.5">50%</option>
-              <option value="1" selected>100%</option>
-              <option value="1.5">150%</option>
-            </select>
+            <input id="level" type="range" min="0" max="3" step="1" value="2"
+              data-values="0|0.5|1|1.5" data-labels="0%|50%|100%|150%"
+              title="Adjust volume and brightness together" />
+            <output for="level">100%</output>
           </label>
-          <label for="pan" title="Stereo position and picture shift">Pan
-            <select id="pan">
-              <option value="-1">Left</option>
-              <option value="0" selected>Center</option>
-              <option value="0.5">Half right</option>
-              <option value="1">Right</option>
-            </select>
+          <label for="pan">Pan
+            <input id="pan" type="range" min="0" max="3" step="1" value="1"
+              data-values="-1|0|0.5|1" data-labels="Left|Center|Half right|Right"
+              title="Move sound and picture left or right" />
+            <output for="pan">Center</output>
           </label>
-          <label for="stutter" title="Repeat the same slice of sound and video">Stutter
-            <select id="stutter">
-              <option value="0" selected>Off</option>
-              <option value="0.75">750 ms</option>
-              <option value="0.375">375 ms</option>
-              <option value="0.18">180 ms</option>
-            </select>
+          <label for="stutter">Stutter
+            <input id="stutter" type="range" min="0" max="3" step="1" value="0"
+              data-values="0|0.75|0.375|0.18" data-labels="Off|750 ms|375 ms|180 ms"
+              title="Repeat a short slice of audio and video" />
+            <output for="stutter">Off</output>
           </label>
-          <label for="drive" title="Saturation, contrast, and grain">Drive
-            <select id="drive">
-              <option value="0" selected>Off</option>
-              <option value="0.33">Low</option>
-              <option value="0.67">Mid</option>
-              <option value="1">High</option>
-            </select>
+          <label for="drive">Drive
+            <input id="drive" type="range" min="0" max="3" step="1" value="0"
+              data-values="0|0.33|0.67|1" data-labels="Off|Low|Mid|High"
+              title="Add saturation, contrast, and grain" />
+            <output for="drive">Off</output>
           </label>
-          <label for="distance" title="Reverb and picture depth">Distance
-            <select id="distance">
-              <option value="0" selected>Close</option>
-              <option value="0.33">Near</option>
-              <option value="0.67">Far</option>
-              <option value="1">Distant</option>
-            </select>
+          <label for="distance">Distance
+            <input id="distance" type="range" min="0" max="3" step="1" value="0"
+              data-values="0|0.33|0.67|1" data-labels="Close|Near|Far|Distant"
+              title="Add reverb and move the picture farther away" />
+            <output for="distance">Close</output>
           </label>
         </div>
         <aside class="stem-panel" aria-label="Audio stems">
           <p>Stems</p>
-          <button type="button" data-stem="vocals" aria-label="Mute vocals" aria-pressed="false" disabled>Vocals</button>
-          <button type="button" data-stem="drums" aria-label="Mute drums" aria-pressed="false" disabled>Drums</button>
-          <button type="button" data-stem="bass" aria-label="Mute bass" aria-pressed="false" disabled>Bass</button>
-          <button type="button" data-stem="other" aria-label="Mute other sounds" aria-pressed="false" disabled>Other</button>
+          <label class="stem-fader">Vocals
+            <input id="stem-vocals" type="range" min="0" max="1" step="1" value="1" data-stem="vocals" title="Set the vocals stem to On or Muted" disabled />
+            <output for="stem-vocals">On</output>
+          </label>
+          <label class="stem-fader">Drums
+            <input id="stem-drums" type="range" min="0" max="1" step="1" value="1" data-stem="drums" title="Set the drums stem to On or Muted" disabled />
+            <output for="stem-drums">On</output>
+          </label>
+          <label class="stem-fader">Bass
+            <input id="stem-bass" type="range" min="0" max="1" step="1" value="1" data-stem="bass" title="Set the bass stem to On or Muted" disabled />
+            <output for="stem-bass">On</output>
+          </label>
+          <label class="stem-fader">Other
+            <input id="stem-other" type="range" min="0" max="1" step="1" value="1" data-stem="other" title="Set the other stem to On or Muted" disabled />
+            <output for="stem-other">On</output>
+          </label>
         </aside>
       </section>
     </main>
-    <script type="module" src="./player.js?v=17"></script>
+    <script type="module" src="./player.js?v=18"></script>
   </body>
 </html>

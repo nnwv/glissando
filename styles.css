@@ -80,7 +80,7 @@ button {
 .video-stage {
   position: relative;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr);
   justify-items: center;
   gap: 8px;
   min-height: 0;
@@ -171,16 +171,39 @@ button {
   max-width: none;
 }
 
-.fullscreen-exit {
-  display: none;
+.fullscreen-button {
+  position: absolute;
+  right: max(8px, env(safe-area-inset-right));
+  bottom: max(8px, env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid #ffffff70;
+  border-radius: 6px;
+  background: #000c;
+  cursor: pointer;
 }
 
-.picture:fullscreen .fullscreen-exit {
-  position: absolute;
-  top: max(14px, env(safe-area-inset-top));
-  right: max(14px, env(safe-area-inset-right));
-  display: block;
+.fullscreen-button span {
+  display: grid;
+  grid-template-columns: repeat(2, 6px);
+  gap: 5px;
 }
+
+.fullscreen-button i {
+  box-sizing: border-box;
+  width: 6px;
+  height: 6px;
+  border-top: 2px solid currentColor;
+  border-left: 2px solid currentColor;
+}
+
+.fullscreen-button i:nth-child(2) { rotate: 90deg; }
+.fullscreen-button i:nth-child(3) { rotate: -90deg; }
+.fullscreen-button i:nth-child(4) { rotate: 180deg; }
+.picture:fullscreen .fullscreen-button i { transform: rotate(180deg); }
 
 .picture canvas {
   position: absolute;
@@ -193,7 +216,7 @@ button {
 .transport {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;
   gap: clamp(4px, 2vw, 10px);
 }
 
@@ -210,7 +233,7 @@ button {
 
 .preset-control {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) minmax(72px, auto);
   align-items: center;
   gap: 10px;
   font-size: 0.875rem;
@@ -224,29 +247,60 @@ button {
   gap: clamp(4px, 1.5vw, 12px);
 }
 
-.effect-panel label {
+.effect-panel label,
+.stem-fader {
   display: grid;
   gap: 4px;
   min-width: 0;
+  justify-items: center;
+  padding: 5px 2px;
+  border: 1px solid #353638;
+  border-radius: 6px;
+  background: #18181a;
   color: #ddd;
   font-size: clamp(0.75rem, 3vw, 0.9rem);
 }
 
-.effect-panel select,
-.preset-control select,
-.stem-panel button {
+.controls input[type="range"] {
   width: 100%;
   min-width: 0;
-  min-height: clamp(30px, 5dvh, 42px);
-  padding: 2px 6px;
-  color: inherit;
-  font: inherit;
-  font-size: clamp(0.75rem, 3vw, 0.9rem);
-  border: 1px solid #707070;
-  border-radius: 6px;
-  background: #18181a;
-  cursor: pointer;
+  height: 24px;
+  margin: 0;
+  appearance: none;
+  background: linear-gradient(#060606, #060606) center / calc(100% - 14px) 4px no-repeat;
+  cursor: grab;
 }
+
+.controls input[type="range"]:active { cursor: grabbing; }
+.controls input[type="range"]:disabled { cursor: default; }
+
+.controls input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  inline-size: 15px;
+  block-size: 22px;
+  border: 1px solid #a68d83;
+  border-radius: 3px;
+  background: linear-gradient(135deg, #f8d7ce, #aa7668);
+  box-shadow: 0 2px 3px #000b;
+}
+
+.controls input[type="range"]::-moz-range-thumb {
+  inline-size: 15px;
+  block-size: 22px;
+  border: 1px solid #a68d83;
+  border-radius: 3px;
+  background: linear-gradient(135deg, #f8d7ce, #aa7668);
+  box-shadow: 0 2px 3px #000b;
+}
+
+.controls output {
+  color: #bdbdbd;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.preset-control output { max-width: 14ch; text-align: right; }
 
 .stem-panel p {
   grid-column: 1 / -1;
@@ -255,15 +309,8 @@ button {
   font-size: 0.8rem;
 }
 
-.stem-panel button:disabled {
+.stem-fader:has(input:disabled) {
   opacity: 0.55;
-  cursor: default;
-}
-
-.stem-panel button[aria-pressed="true"] {
-  color: #151515;
-  background: #eab3a4;
-  text-decoration: line-through;
 }
 
 .control-button {
@@ -282,7 +329,7 @@ button {
 
 #status {
   position: absolute;
-  inset: auto 0 52px;
+  inset: auto 56px 10px 0;
   background: #000c;
   margin: 0;
   color: #efb6a4;
@@ -294,8 +341,21 @@ button {
   .play-button, .control-button { min-height: 34px; padding-block: 4px; }
 }
 
-@media (min-width: 720px) and (max-height: 600px) {
+@media (min-width: 640px) {
   .effect-panel { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
+
+@media (min-width: 640px) and (min-height: 540px) {
+  .effect-panel input[type="range"],
+  .stem-fader input[type="range"] {
+    writing-mode: vertical-lr;
+    direction: rtl;
+    width: 32px;
+    height: clamp(48px, 12dvh, 105px);
+    background-size: 4px calc(100% - 14px);
+  }
+
+  .stem-fader input[type="range"] { height: clamp(36px, 7dvh, 60px); }
 }
 
 @media (max-width: 600px) {

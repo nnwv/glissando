@@ -7,12 +7,27 @@ const playButton = document.querySelector('#playButton');
 const playLabel = document.querySelector('#playButtonLabel');
 const resetButton = document.querySelector('#resetButton');
 const fullscreenButton = document.querySelector('#fullscreenButton');
-const exitFullscreen = document.querySelector('#exitFullscreen');
 const status = document.querySelector('#status');
 const stemButtons = [...document.querySelectorAll('[data-stem]')];
 const controls = ['speed', 'filter', 'echo', 'level', 'pan', 'stutter', 'drive', 'distance']
   .map((id) => document.getElementById(id));
 const preset = document.querySelector('#preset');
+const faders = [preset, ...controls, ...stemButtons];
+const outputs = new Map(faders.map((input) => [
+  input, document.querySelector(`output[for="${input.id}"]`),
+]));
+const selectedValue = (input) => input.dataset.values.split('|')[input.valueAsNumber];
+let customMix = false;
+
+function updateFaders() {
+  for (const input of faders) {
+    const text = input === preset && customMix ? 'Custom'
+      : input.dataset.labels?.split('|')[input.valueAsNumber]
+        ?? (input.valueAsNumber ? 'On' : 'Muted');
+    outputs.get(input).value = text;
+    input.setAttribute('aria-valuetext', text);
+  }
+}
 const presets = {
   original: {},
   tape: { speed: 0.5, filter: 0.67 },
@@ -131,12 +146,12 @@ function setupAudio() {
 function updateStemMix() {
   if (!audio) return;
   const ready = audio.stems.every(({ media }) => !media.paused && media.readyState >= 2 && !media.error);
-  const useStems = ready && stemButtons.some((button) => button.getAttribute('aria-pressed') === 'true');
+  const useStems = ready && stemButtons.some((button) => button.valueAsNumber === 0);
   const now = audio.context.currentTime;
   audio.original.gain.setTargetAtTime(useStems ? 0 : 1, now, 0.015);
   for (const { button, gain } of audio.stems) {
     if (ready) button.disabled = false;
-    gain.gain.setTargetAtTime(useStems && button.getAttribute('aria-pressed') === 'false' ? 1 : 0, now, 0.015);
+    gain.gain.setTargetAtTime(useStems ? button.valueAsNumber : 0, now, 0.015);
   }
 }
 
@@ -174,7 +189,8 @@ function drawTrail() {
 
 function applyMix() {
   const [speed, filter, echo, level, pan, stutter, drive, distance] =
-    controls.map((control) => Number(control.value));
+    controls.map((control) => Number(selectedValue(control)));
+  updateFaders();
 
   video.playbackRate = speed;
   image.style.filter = `brightness(${level}) blur(${filter * 7}px) contrast(${1 + drive * 0.65})`;
@@ -214,7 +230,7 @@ function applyMix() {
 
 function resetEffects() {
   controls.forEach((control) => {
-    control.selectedIndex = [...control.options].findIndex((option) => option.defaultSelected);
+    control.value = control.defaultValue;
   });
 }
 
@@ -259,11 +275,19 @@ function showError(message) {
   status.hidden = false;
 }
 
-async function enterFullscreen() {
+function updateFullscreenButton() {
+  const active = document.fullscreenElement === picture;
+  const label = active ? 'Exit fullscreen' : 'Enter fullscreen';
+  fullscreenButton.setAttribute('aria-label', label);
+  fullscreenButton.title = label;
+}
+
+async function toggleFullscreen() {
   try {
-    if (document.fullscreenEnabled && picture.requestFullscreen) {
+    if (document.fullscreenElement === picture) {
+      await document.exitFullscreen();
+    } else if (document.fullscreenEnabled && picture.requestFullscreen) {
       await picture.requestFullscreen();
-      exitFullscreen.focus();
     } else if (video.webkitEnterFullscreen) {
       video.webkitEnterFullscreen();
     } else {
@@ -301,25 +325,25 @@ function togglePlayback() {
 
 video.preservesPitch = false;
 if ('webkitPreservesPitch' in video) video.webkitPreservesPitch = false;
-controls.forEach((control) => control.addEventListener('change', () => {
-  preset.value = 'custom';
+controls.forEach((control) => control.addEventListener('input', () => {
+  customMix = true;
   applyMix();
 }));
-preset.addEventListener('change', () => {
+preset.addEventListener('input', () => {
+  customMix = false;
   resetEffects();
-  for (const [id, value] of Object.entries(presets[preset.value] ?? {})) {
-    document.getElementById(id).value = String(value);
+  for (const [id, value] of Object.entries(presets[selectedValue(preset)])) {
+    const control = document.getElementById(id);
+    control.value = String(control.dataset.values.split('|').indexOf(String(value)));
   }
   applyMix();
 });
-playButton.addEventListener('click', togglePlayback);
-fullscreenButton.addEventListener('click', enterFullscreen);
-exitFullscreen.addEventListener('click', () => document.exitFullscreen());
-document.addEventListener('fullscreenchange', () => {
-  if (!document.fullscreenElement && document.activeElement === exitFullscreen) {
-    fullscreenButton.focus();
-  }
+preset.addEventListener('change', () => {
+  if (customMix) preset.dispatchEvent(new Event('input'));
 });
+playButton.addEventListener('click', togglePlayback);
+fullscreenButton.addEventListener('click', toggleFullscreen);
+document.addEventListener('fullscreenchange', updateFullscreenButton);
 video.addEventListener('click', togglePlayback);
 video.addEventListener('play', updateTransport);
 video.addEventListener('playing', () => {
@@ -354,19 +378,20 @@ if (video.requestVideoFrameCallback) {
 
 resetButton.addEventListener('click', () => {
   resetEffects();
-  preset.value = 'original';
+  customMix = false;
+  preset.value = preset.defaultValue;
+  stemButtons.forEach((button) => { button.value = button.defaultValue; });
   if (audio) audio.wet.gain.setValueAtTime(0, audio.context.currentTime);
   applyMix();
   clearTrail();
   video.currentTime = 0;
-  stemButtons.forEach((button) => button.setAttribute('aria-pressed', 'false'));
   updateStemMix();
   startPlayback();
 });
 
 stemButtons.forEach((button) => {
-  button.addEventListener('click', () => {
-    button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') === 'false'));
+  button.addEventListener('input', () => {
+    updateFaders();
     updateStemMix();
   });
 });
