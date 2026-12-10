@@ -6,7 +6,7 @@
     <meta name="description" content="A live audiovisual mixer for the Moss Side People's Nursery scene." />
     <link rel="icon" type="image/png" href="./media/lb-logo.png" />
     <link rel="apple-touch-icon" href="./media/lb-logo.png" />
-    <link rel="stylesheet" href="./styles.css?v=13" />
+    <link rel="stylesheet" href="./styles.css?v=14" />
     <title>Tool 02</title>
   </head>
   <body>
@@ -17,9 +17,11 @@
     <main class="player-shell">
       <section class="video-stage" aria-label="Video player">
         <div class="picture">
-          <video id="video" class="video" src="./media/moss-side-peoples-nursery-web.mp4"
-            loop playsinline preload="auto" aria-label="Moss Side People's Nursery scene"></video>
-          <canvas id="trail" width="640" height="360" aria-hidden="true"></canvas>
+          <div class="image-mix">
+            <video id="video" class="video" src="./media/moss-side-peoples-nursery-web.mp4"
+              loop playsinline preload="auto" aria-label="Moss Side People's Nursery scene"></video>
+            <canvas id="trail" width="640" height="360" aria-hidden="true"></canvas>
+          </div>
           <button id="exitFullscreen" class="control-button fullscreen-exit" type="button">Exit fullscreen</button>
         </div>
         <div class="transport">
@@ -34,6 +36,16 @@
       </section>
 
       <section class="controls" aria-label="Linked audio and image controls">
+        <label class="preset-control" for="preset">Mix preset
+          <select id="preset">
+            <option value="original">Original</option>
+            <option value="tape">Slow Tape · Speed + Filter</option>
+            <option value="space">Deep Space · Echo + Distance</option>
+            <option value="cut">Cut &amp; Grit · Stutter + Drive</option>
+            <option value="wide">Off Center · Pan + Level</option>
+            <option value="custom" disabled>Custom</option>
+          </select>
+        </label>
         <div class="effect-panel" role="group" aria-label="Effects">
           <label for="speed">Speed
             <select id="speed">
@@ -67,6 +79,38 @@
               <option value="1.5">150%</option>
             </select>
           </label>
+          <label for="pan" title="Stereo position and picture shift">Pan
+            <select id="pan">
+              <option value="-1">Left</option>
+              <option value="0" selected>Center</option>
+              <option value="0.5">Half right</option>
+              <option value="1">Right</option>
+            </select>
+          </label>
+          <label for="stutter" title="Repeat the same slice of sound and video">Stutter
+            <select id="stutter">
+              <option value="0" selected>Off</option>
+              <option value="0.75">750 ms</option>
+              <option value="0.375">375 ms</option>
+              <option value="0.18">180 ms</option>
+            </select>
+          </label>
+          <label for="drive" title="Saturation, contrast, and grain">Drive
+            <select id="drive">
+              <option value="0" selected>Off</option>
+              <option value="0.33">Low</option>
+              <option value="0.67">Mid</option>
+              <option value="1">High</option>
+            </select>
+          </label>
+          <label for="distance" title="Reverb and picture depth">Distance
+            <select id="distance">
+              <option value="0" selected>Close</option>
+              <option value="0.33">Near</option>
+              <option value="0.67">Far</option>
+              <option value="1">Distant</option>
+            </select>
+          </label>
         </div>
         <aside class="stem-panel" aria-label="Audio stems">
           <p>Stems</p>
@@ -77,6 +121,6 @@
         </aside>
       </section>
     </main>
-    <script type="module" src="./player.js?v=16"></script>
+    <script type="module" src="./player.js?v=17"></script>
   </body>
 </html>

@@ -1,5 +1,6 @@
 const video = document.querySelector('#video');
 const picture = document.querySelector('.picture');
+const image = document.querySelector('.image-mix');
 const trail = document.querySelector('#trail');
 const trailContext = trail.getContext('2d');
 const playButton = document.querySelector('#playButton');
@@ -9,7 +10,16 @@ const fullscreenButton = document.querySelector('#fullscreenButton');
 const exitFullscreen = document.querySelector('#exitFullscreen');
 const status = document.querySelector('#status');
 const stemButtons = [...document.querySelectorAll('[data-stem]')];
-const controls = ['speed', 'filter', 'echo', 'level'].map((id) => document.getElementById(id));
+const controls = ['speed', 'filter', 'echo', 'level', 'pan', 'stutter', 'drive', 'distance']
+  .map((id) => document.getElementById(id));
+const preset = document.querySelector('#preset');
+const presets = {
+  original: {},
+  tape: { speed: 0.5, filter: 0.67 },
+  space: { echo: 0.67, distance: 0.67 },
+  cut: { stutter: 0.375, drive: 0.67 },
+  wide: { pan: -1, level: 1.5 },
+};
 
 let audio;
 let stemSyncTimer;
@@ -17,6 +27,41 @@ let trailFrame = null;
 let previousVideoTime = -1;
 let echoAmount = 0;
 let starting = false;
+let stutterLength = 0;
+let stutterStart = 0;
+
+function makeDriveCurve(amount) {
+  const strength = 1 + amount * 7;
+  return Float32Array.from({ length: 2048 }, (_, index) =>
+    Math.tanh((index / 2047 * 2 - 1) * strength) / Math.tanh(strength));
+}
+
+function makeReverb(context) {
+  const length = Math.floor(context.sampleRate * 1.2);
+  const impulse = context.createBuffer(2, length, context.sampleRate);
+  for (let channel = 0; channel < 2; channel++) {
+    const samples = impulse.getChannelData(channel);
+    for (let index = 0; index < length; index++) {
+      samples[index] = (Math.random() * 2 - 1) * (1 - index / length) ** 3;
+    }
+  }
+  return impulse;
+}
+
+function setupGrain() {
+  const tile = document.createElement('canvas');
+  tile.width = tile.height = 96;
+  const context = tile.getContext('2d');
+  if (!context) return;
+  const pixels = context.createImageData(96, 96);
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    const shade = Math.random() < 0.5 ? 0 : 255;
+    pixels.data[i] = pixels.data[i + 1] = pixels.data[i + 2] = shade;
+    pixels.data[i + 3] = 100;
+  }
+  context.putImageData(pixels, 0, 0);
+  image.style.setProperty('--grain-tile', `url("${tile.toDataURL()}")`);
+}
 
 function setupAudio() {
   const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -47,6 +92,14 @@ function setupAudio() {
   const feedback = context.createGain();
   const wet = context.createGain();
   const level = context.createGain();
+  const tone = context.createGain();
+  const shaper = context.createWaveShaper();
+  const driveWet = context.createGain();
+  const driveDry = context.createGain();
+  const pan = context.createStereoPanner();
+  const direct = context.createGain();
+  const reverb = context.createConvolver();
+  const reverbWet = context.createGain();
   const transport = context.createGain();
 
   filter.type = 'lowpass';
@@ -56,14 +109,23 @@ function setupAudio() {
   filtered.gain.value = 0;
   wet.gain.value = 0;
   feedback.gain.value = 0;
+  driveWet.gain.value = 0;
+  reverbWet.gain.value = 0;
+  shaper.oversample = '2x';
+  reverb.buffer = makeReverb(context);
 
   source.connect(original).connect(mix);
-  mix.connect(dry).connect(level);
-  mix.connect(filter).connect(filtered).connect(level);
-  level.connect(transport).connect(context.destination);
-  level.connect(delay).connect(wet).connect(transport);
+  mix.connect(dry).connect(tone);
+  mix.connect(filter).connect(filtered).connect(tone);
+  tone.connect(driveDry).connect(level);
+  tone.connect(shaper).connect(driveWet).connect(level);
+  level.connect(pan);
+  level.connect(delay).connect(wet).connect(pan);
+  pan.connect(direct).connect(transport).connect(context.destination);
+  pan.connect(reverb).connect(reverbWet).connect(transport);
   delay.connect(feedback).connect(delay);
-  return { context, original, stems, filter, dry, filtered, wet, feedback, level, transport };
+  return { context, original, stems, filter, dry, filtered, wet, feedback, level,
+    shaper, driveWet, driveDry, pan, direct, reverbWet, transport };
 }
 
 function updateStemMix() {
@@ -111,10 +173,20 @@ function drawTrail() {
 }
 
 function applyMix() {
-  const [speed, filter, echo, level] = controls.map((control) => Number(control.value));
+  const [speed, filter, echo, level, pan, stutter, drive, distance] =
+    controls.map((control) => Number(control.value));
 
   video.playbackRate = speed;
-  picture.style.filter = `brightness(${level}) blur(${filter * 7}px)`;
+  image.style.filter = `brightness(${level}) blur(${filter * 7}px) contrast(${1 + drive * 0.65})`;
+  const imageScale = (1 - distance * 0.3).toFixed(3);
+  image.style.transform = `translateX(${pan * 9}%) scale(${imageScale})`;
+  image.style.setProperty('--grain-opacity', String(drive * 0.45));
+  if (stutterLength !== stutter) {
+    stutterLength = stutter;
+    stutterStart = Number.isFinite(video.duration)
+      ? Math.min(video.currentTime, Math.max(0, video.duration - stutter - 0.1))
+      : video.currentTime;
+  }
   echoAmount = echo;
   trail.style.opacity = String(echo * 0.8);
   if (!echo) clearTrail();
@@ -130,6 +202,26 @@ function applyMix() {
     audio.wet.gain.setTargetAtTime(echo * 0.45, now, 0.025);
     audio.feedback.gain.setTargetAtTime(echo * 0.4, now, 0.025);
     audio.level.gain.setTargetAtTime(level, now, 0.025);
+    if (drive && audio.drive !== drive) audio.shaper.curve = makeDriveCurve(drive);
+    audio.drive = drive;
+    audio.driveDry.gain.setTargetAtTime(1 - drive * 0.7, now, 0.025);
+    audio.driveWet.gain.setTargetAtTime(drive * 0.7, now, 0.025);
+    audio.pan.pan.setTargetAtTime(pan, now, 0.025);
+    audio.direct.gain.setTargetAtTime(1 - distance * 0.6, now, 0.025);
+    audio.reverbWet.gain.setTargetAtTime(distance * 0.65, now, 0.025);
+  }
+}
+
+function resetEffects() {
+  controls.forEach((control) => {
+    control.selectedIndex = [...control.options].findIndex((option) => option.defaultSelected);
+  });
+}
+
+function loopStutter() {
+  if (!stutterLength || video.paused || video.seeking || video.readyState < 2) return;
+  if (video.currentTime >= stutterStart + stutterLength) {
+    video.currentTime = stutterStart;
   }
 }
 
@@ -209,7 +301,17 @@ function togglePlayback() {
 
 video.preservesPitch = false;
 if ('webkitPreservesPitch' in video) video.webkitPreservesPitch = false;
-controls.forEach((control) => control.addEventListener('change', applyMix));
+controls.forEach((control) => control.addEventListener('change', () => {
+  preset.value = 'custom';
+  applyMix();
+}));
+preset.addEventListener('change', () => {
+  resetEffects();
+  for (const [id, value] of Object.entries(presets[preset.value] ?? {})) {
+    document.getElementById(id).value = String(value);
+  }
+  applyMix();
+});
 playButton.addEventListener('click', togglePlayback);
 fullscreenButton.addEventListener('click', enterFullscreen);
 exitFullscreen.addEventListener('click', () => document.exitFullscreen());
@@ -240,11 +342,19 @@ video.addEventListener('seeked', () => {
   updateTransport();
 });
 video.addEventListener('error', () => showError('The video could not load. Reload the page to try again.'));
+if (video.requestVideoFrameCallback) {
+  const onFrame = () => {
+    loopStutter();
+    video.requestVideoFrameCallback(onFrame);
+  };
+  video.requestVideoFrameCallback(onFrame);
+} else {
+  video.addEventListener('timeupdate', loopStutter);
+}
 
 resetButton.addEventListener('click', () => {
-  controls.forEach((control) => {
-    control.selectedIndex = [...control.options].findIndex((option) => option.defaultSelected);
-  });
+  resetEffects();
+  preset.value = 'original';
   if (audio) audio.wet.gain.setValueAtTime(0, audio.context.currentTime);
   applyMix();
   clearTrail();
@@ -261,4 +371,5 @@ stemButtons.forEach((button) => {
   });
 });
 
+setupGrain();
 applyMix();
