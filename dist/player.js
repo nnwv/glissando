@@ -392,10 +392,7 @@ resetButton.addEventListener('click', () => {
   stemButtons.forEach((button) => { button.value = button.defaultValue; });
   if (audio) audio.wet.gain.setValueAtTime(0, audio.context.currentTime);
   applyMix();
-  clearTrail();
-  video.currentTime = 0;
   updateStemMix();
-  startPlayback();
 });
 
 stemButtons.forEach((button) => {
