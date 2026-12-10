@@ -11,30 +11,55 @@ const status = document.querySelector('#status');
 const stemButtons = [...document.querySelectorAll('[data-stem]')];
 const controls = ['speed', 'filter', 'echo', 'level', 'pan', 'stutter', 'drive', 'distance']
   .map((id) => document.getElementById(id));
-const preset = document.querySelector('#preset');
-const faders = [preset, ...controls, ...stemButtons];
-const outputs = new Map(faders.map((input) => [
+const knobs = [...controls, ...stemButtons];
+const outputs = new Map(knobs.map((input) => [
   input, document.querySelector(`output[for="${input.id}"]`),
 ]));
 const selectedValue = (input) => input.dataset.values.split('|')[input.valueAsNumber];
-let customMix = false;
 
-function updateFaders() {
-  for (const input of faders) {
-    const text = input === preset && customMix ? 'Custom'
-      : input.dataset.labels?.split('|')[input.valueAsNumber]
-        ?? (input.valueAsNumber ? 'On' : 'Muted');
+function updateKnobs() {
+  for (const input of knobs) {
+    const text = input.dataset.labels?.split('|')[input.valueAsNumber]
+      ?? (input.valueAsNumber ? 'On' : 'Muted');
+    const angle = -135 + 270 * input.valueAsNumber / Number(input.max);
+    input.parentElement.style.setProperty('--knob-angle', `${angle}deg`);
     outputs.get(input).value = text;
     input.setAttribute('aria-valuetext', text);
   }
 }
-const presets = {
-  original: {},
-  tape: { speed: 0.5, filter: 0.67 },
-  space: { echo: 0.67, distance: 0.67 },
-  cut: { stutter: 0.375, drive: 0.67 },
-  wide: { pan: -1, level: 1.5 },
-};
+
+function bindKnob(input) {
+  let drag;
+  function setStep(step) {
+    const next = Math.max(0, Math.min(Number(input.max), step));
+    if (next === input.valueAsNumber) return;
+    input.value = String(next);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  input.addEventListener('pointerdown', (event) => {
+    if (input.disabled || event.button !== 0 || drag) return;
+    event.preventDefault();
+    input.focus({ preventScroll: true });
+    input.setPointerCapture(event.pointerId);
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY,
+      initial: input.valueAsNumber, moved: false };
+  });
+  input.addEventListener('pointermove', (event) => {
+    if (drag?.id !== event.pointerId) return;
+    const dx = event.clientX - drag.x;
+    const dy = drag.y - event.clientY;
+    if (Math.hypot(dx, dy) >= 5) drag.moved = true;
+    if (!drag.moved) return;
+    const movement = Math.abs(dx) > Math.abs(dy) ? dx : dy;
+    setStep(drag.initial + Math.round(movement / 18));
+  });
+  input.addEventListener('pointerup', (event) => {
+    if (drag?.id !== event.pointerId) return;
+    if (!drag.moved) setStep((input.valueAsNumber + 1) % (Number(input.max) + 1));
+  });
+  input.addEventListener('lostpointercapture', () => { drag = undefined; });
+}
 
 let audio;
 let stemSyncTimer;
@@ -190,7 +215,7 @@ function drawTrail() {
 function applyMix() {
   const [speed, filter, echo, level, pan, stutter, drive, distance] =
     controls.map((control) => Number(selectedValue(control)));
-  updateFaders();
+  updateKnobs();
 
   video.playbackRate = speed;
   image.style.filter = `brightness(${level}) blur(${filter * 7}px) contrast(${1 + drive * 0.65})`;
@@ -325,22 +350,8 @@ function togglePlayback() {
 
 video.preservesPitch = false;
 if ('webkitPreservesPitch' in video) video.webkitPreservesPitch = false;
-controls.forEach((control) => control.addEventListener('input', () => {
-  customMix = true;
-  applyMix();
-}));
-preset.addEventListener('input', () => {
-  customMix = false;
-  resetEffects();
-  for (const [id, value] of Object.entries(presets[selectedValue(preset)])) {
-    const control = document.getElementById(id);
-    control.value = String(control.dataset.values.split('|').indexOf(String(value)));
-  }
-  applyMix();
-});
-preset.addEventListener('change', () => {
-  if (customMix) preset.dispatchEvent(new Event('input'));
-});
+knobs.forEach(bindKnob);
+controls.forEach((control) => control.addEventListener('input', applyMix));
 playButton.addEventListener('click', togglePlayback);
 fullscreenButton.addEventListener('click', toggleFullscreen);
 document.addEventListener('fullscreenchange', updateFullscreenButton);
@@ -378,8 +389,6 @@ if (video.requestVideoFrameCallback) {
 
 resetButton.addEventListener('click', () => {
   resetEffects();
-  customMix = false;
-  preset.value = preset.defaultValue;
   stemButtons.forEach((button) => { button.value = button.defaultValue; });
   if (audio) audio.wet.gain.setValueAtTime(0, audio.context.currentTime);
   applyMix();
@@ -391,7 +400,7 @@ resetButton.addEventListener('click', () => {
 
 stemButtons.forEach((button) => {
   button.addEventListener('input', () => {
-    updateFaders();
+    updateKnobs();
     updateStemMix();
   });
 });

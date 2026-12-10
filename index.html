@@ -6,7 +6,7 @@
     <meta name="description" content="A live audiovisual mixer for the Moss Side People's Nursery scene." />
     <link rel="icon" type="image/png" href="./media/lb-logo.png" />
     <link rel="apple-touch-icon" href="./media/lb-logo.png" />
-    <link rel="stylesheet" href="./styles.css?v=16" />
+    <link rel="stylesheet" href="./styles.css?v=17" />
     <title>Tool 02</title>
   </head>
   <body>
@@ -37,83 +37,113 @@
           </button>
           <button id="resetButton" class="control-button" type="button">Reset mix</button>
         </div>
-        <label class="preset-control" for="preset">Mix preset
-          <input id="preset" type="range" min="0" max="4" step="1" value="0"
-              data-values="original|tape|space|cut|wide" data-labels="Original|Slow Tape · Speed + Filter|Deep Space · Echo + Distance|Cut &amp; Grit · Stutter + Drive|Off Center · Pan + Level"
-              title="Audition a combination of effects" />
-            <output for="preset">Original</output>
-        </label>
         <div class="effect-panel" role="group" aria-label="Effects">
           <label for="speed">Speed
-            <input id="speed" type="range" min="0" max="3" step="1" value="1"
-              data-values="0.5|1|1.5|2" data-labels="0.50×|1.00×|1.50×|2.00×"
-              title="Change playback speed and tape pitch together" />
+            <span class="knob">
+              <input id="speed" type="range" min="0" max="3" step="1" value="1"
+                data-values="0.5|1|1.5|2" data-labels="0.50×|1.00×|1.50×|2.00×"
+                title="Change playback speed and tape pitch together" />
+              <span class="knob-face" aria-hidden="true"></span>
+            </span>
             <output for="speed">1.00×</output>
           </label>
           <label for="filter">Filter
-            <input id="filter" type="range" min="0" max="3" step="1" value="0"
-              data-values="0|0.33|0.67|1" data-labels="0%|33%|67%|100%"
-              title="Muffle the sound and blur the image" />
+            <span class="knob">
+              <input id="filter" type="range" min="0" max="3" step="1" value="0"
+                data-values="0|0.33|0.67|1" data-labels="0%|33%|67%|100%"
+                title="Muffle the sound and blur the image" />
+              <span class="knob-face" aria-hidden="true"></span>
+            </span>
             <output for="filter">0%</output>
           </label>
           <label for="echo">Echo
-            <input id="echo" type="range" min="0" max="3" step="1" value="0"
-              data-values="0|0.33|0.67|1" data-labels="0%|33%|67%|100%"
-              title="Add audio repeats and frame trails" />
+            <span class="knob">
+              <input id="echo" type="range" min="0" max="3" step="1" value="0"
+                data-values="0|0.33|0.67|1" data-labels="0%|33%|67%|100%"
+                title="Add audio repeats and frame trails" />
+              <span class="knob-face" aria-hidden="true"></span>
+            </span>
             <output for="echo">0%</output>
           </label>
           <label for="level">Level
-            <input id="level" type="range" min="0" max="3" step="1" value="2"
-              data-values="0|0.5|1|1.5" data-labels="0%|50%|100%|150%"
-              title="Adjust volume and brightness together" />
+            <span class="knob">
+              <input id="level" type="range" min="0" max="3" step="1" value="2"
+                data-values="0|0.5|1|1.5" data-labels="0%|50%|100%|150%"
+                title="Adjust volume and brightness together" />
+              <span class="knob-face" aria-hidden="true"></span>
+            </span>
             <output for="level">100%</output>
           </label>
           <label for="pan">Pan
-            <input id="pan" type="range" min="0" max="3" step="1" value="1"
-              data-values="-1|0|0.5|1" data-labels="Left|Center|Half right|Right"
-              title="Move sound and picture left or right" />
+            <span class="knob">
+              <input id="pan" type="range" min="0" max="3" step="1" value="1"
+                data-values="-1|0|0.5|1" data-labels="Left|Center|Half right|Right"
+                title="Move sound and picture left or right" />
+              <span class="knob-face" aria-hidden="true"></span>
+            </span>
             <output for="pan">Center</output>
           </label>
           <label for="stutter">Stutter
-            <input id="stutter" type="range" min="0" max="3" step="1" value="0"
-              data-values="0|0.75|0.375|0.18" data-labels="Off|750 ms|375 ms|180 ms"
-              title="Repeat a short slice of audio and video" />
+            <span class="knob">
+              <input id="stutter" type="range" min="0" max="3" step="1" value="0"
+                data-values="0|0.75|0.375|0.18" data-labels="Off|750 ms|375 ms|180 ms"
+                title="Repeat a short slice of audio and video" />
+              <span class="knob-face" aria-hidden="true"></span>
+            </span>
             <output for="stutter">Off</output>
           </label>
           <label for="drive">Drive
-            <input id="drive" type="range" min="0" max="3" step="1" value="0"
-              data-values="0|0.33|0.67|1" data-labels="Off|Low|Mid|High"
-              title="Add saturation, contrast, and grain" />
+            <span class="knob">
+              <input id="drive" type="range" min="0" max="3" step="1" value="0"
+                data-values="0|0.33|0.67|1" data-labels="Off|Low|Mid|High"
+                title="Add saturation, contrast, and grain" />
+              <span class="knob-face" aria-hidden="true"></span>
+            </span>
             <output for="drive">Off</output>
           </label>
           <label for="distance">Distance
-            <input id="distance" type="range" min="0" max="3" step="1" value="0"
-              data-values="0|0.33|0.67|1" data-labels="Close|Near|Far|Distant"
-              title="Add reverb and move the picture farther away" />
+            <span class="knob">
+              <input id="distance" type="range" min="0" max="3" step="1" value="0"
+                data-values="0|0.33|0.67|1" data-labels="Close|Near|Far|Distant"
+                title="Add reverb and move the picture farther away" />
+              <span class="knob-face" aria-hidden="true"></span>
+            </span>
             <output for="distance">Close</output>
           </label>
         </div>
         <aside class="stem-panel" aria-label="Audio stems">
           <p>Stems</p>
-          <label class="stem-fader">Vocals
-            <input id="stem-vocals" type="range" min="0" max="1" step="1" value="1" data-stem="vocals" title="Set the vocals stem to On or Muted" disabled />
+          <label class="stem-channel">Vocals
+            <span class="knob">
+              <input id="stem-vocals" type="range" min="0" max="1" step="1" value="1" data-stem="vocals" title="Set the vocals stem to On or Muted" disabled />
+              <span class="knob-face" aria-hidden="true"></span>
+            </span>
             <output for="stem-vocals">On</output>
           </label>
-          <label class="stem-fader">Drums
-            <input id="stem-drums" type="range" min="0" max="1" step="1" value="1" data-stem="drums" title="Set the drums stem to On or Muted" disabled />
+          <label class="stem-channel">Drums
+            <span class="knob">
+              <input id="stem-drums" type="range" min="0" max="1" step="1" value="1" data-stem="drums" title="Set the drums stem to On or Muted" disabled />
+              <span class="knob-face" aria-hidden="true"></span>
+            </span>
             <output for="stem-drums">On</output>
           </label>
-          <label class="stem-fader">Bass
-            <input id="stem-bass" type="range" min="0" max="1" step="1" value="1" data-stem="bass" title="Set the bass stem to On or Muted" disabled />
+          <label class="stem-channel">Bass
+            <span class="knob">
+              <input id="stem-bass" type="range" min="0" max="1" step="1" value="1" data-stem="bass" title="Set the bass stem to On or Muted" disabled />
+              <span class="knob-face" aria-hidden="true"></span>
+            </span>
             <output for="stem-bass">On</output>
           </label>
-          <label class="stem-fader">Other
-            <input id="stem-other" type="range" min="0" max="1" step="1" value="1" data-stem="other" title="Set the other stem to On or Muted" disabled />
+          <label class="stem-channel">Other
+            <span class="knob">
+              <input id="stem-other" type="range" min="0" max="1" step="1" value="1" data-stem="other" title="Set the other stem to On or Muted" disabled />
+              <span class="knob-face" aria-hidden="true"></span>
+            </span>
             <output for="stem-other">On</output>
           </label>
         </aside>
       </section>
     </main>
-    <script type="module" src="./player.js?v=18"></script>
+    <script type="module" src="./player.js?v=19"></script>
   </body>
 </html>
