@@ -6,7 +6,7 @@
     <meta name="description" content="A live audiovisual mixer for the Moss Side People's Nursery scene." />
     <link rel="icon" type="image/png" href="./media/lb-logo.png" />
     <link rel="apple-touch-icon" href="./media/lb-logo.png" />
-    <link rel="stylesheet" href="./styles.css?v=24" />
+    <link rel="stylesheet" href="./styles.css?v=25" />
     <title>Tool 02</title>
   </head>
   <body>
@@ -37,6 +37,25 @@
           </button>
           <button id="resetButton" class="control-button" type="button">Reset mix</button>
         </div>
+        <aside class="stem-panel" aria-label="Audio stems">
+          <p>Stems</p>
+          <button type="button" class="stem-toggle" data-stem="vocals" aria-pressed="true" aria-keyshortcuts="1">
+            <kbd aria-hidden="true">1</kbd>
+            Vocals<span aria-hidden="true">On</span>
+          </button>
+          <button type="button" class="stem-toggle" data-stem="drums" aria-pressed="true" aria-keyshortcuts="2">
+            <kbd aria-hidden="true">2</kbd>
+            Drums<span aria-hidden="true">On</span>
+          </button>
+          <button type="button" class="stem-toggle" data-stem="bass" aria-pressed="true" aria-keyshortcuts="3">
+            <kbd aria-hidden="true">3</kbd>
+            Bass<span aria-hidden="true">On</span>
+          </button>
+          <button type="button" class="stem-toggle" data-stem="other" aria-pressed="true" aria-keyshortcuts="4">
+            <kbd aria-hidden="true">4</kbd>
+            Synth<span aria-hidden="true">On</span>
+          </button>
+        </aside>
         <div class="effect-panel" role="group" aria-label="Effects">
           <label for="delay">Delay
             <span class="knob">
@@ -72,21 +91,6 @@
             <output for="loop">Off</output>
           </label>
         </div>
-        <aside class="stem-panel" aria-label="Audio stems">
-          <p>Stems</p>
-          <button type="button" class="stem-toggle" data-stem="vocals" aria-pressed="true" aria-keyshortcuts="1">
-            Vocals<span aria-hidden="true">On</span>
-          </button>
-          <button type="button" class="stem-toggle" data-stem="drums" aria-pressed="true" aria-keyshortcuts="2">
-            Drums<span aria-hidden="true">On</span>
-          </button>
-          <button type="button" class="stem-toggle" data-stem="bass" aria-pressed="true" aria-keyshortcuts="3">
-            Bass<span aria-hidden="true">On</span>
-          </button>
-          <button type="button" class="stem-toggle" data-stem="other" aria-pressed="true" aria-keyshortcuts="4">
-            Synth<span aria-hidden="true">On</span>
-          </button>
-        </aside>
       </section>
     </main>
     <script type="module" src="./player.js?v=31"></script>

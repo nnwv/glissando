@@ -338,6 +338,15 @@ button {
 }
 
 .stem-toggle span { font-size: 0.68rem; }
+.stem-toggle kbd {
+  justify-self: center;
+  min-width: 1.25em;
+  padding: 0 2px;
+  border: 1px solid #9c837a;
+  border-radius: 3px;
+  font: inherit;
+  line-height: 1.1;
+}
 .stem-toggle[aria-pressed="true"] { background: #322521; border-color: #bf9487; }
 .stem-toggle:disabled {
   opacity: 0.55;
@@ -383,8 +392,8 @@ button {
     --channel-height: 92px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .effect-panel { grid-column: 1; }
-  .stem-panel { grid-column: 2; }
+  .stem-panel { grid-column: 1; }
+  .effect-panel { grid-column: 2; }
 }
 
 @media (max-width: 600px) {
