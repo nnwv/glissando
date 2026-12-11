@@ -9,7 +9,7 @@ const resetButton = document.querySelector('#resetButton');
 const fullscreenButton = document.querySelector('#fullscreenButton');
 const status = document.querySelector('#status');
 const stemButtons = [...document.querySelectorAll('[data-stem]')];
-const controls = ['echo', 'level', 'pan', 'loop']
+const controls = ['echo', 'level', 'speed', 'loop']
   .map((id) => document.getElementById(id));
 const outputs = new Map(controls.map((input) => [
   input, document.querySelector(`output[for="${input.id}"]`),
@@ -100,7 +100,6 @@ function setupAudio() {
   const feedback = context.createGain();
   const wet = context.createGain();
   const level = context.createGain();
-  const pan = context.createStereoPanner();
   const transport = context.createGain();
   const masterMute = context.createGain();
 
@@ -111,11 +110,10 @@ function setupAudio() {
 
   source.connect(original).connect(mix);
   mix.connect(level);
-  level.connect(pan);
-  level.connect(delay).connect(wet).connect(pan);
-  pan.connect(transport).connect(masterMute).connect(context.destination);
+  level.connect(transport).connect(masterMute).connect(context.destination);
+  level.connect(delay).connect(wet).connect(transport);
   delay.connect(feedback).connect(delay);
-  return { context, original, stems, wet, feedback, level, pan, transport, masterMute };
+  return { context, original, stems, wet, feedback, level, transport, masterMute };
 }
 
 function updateStemMix() {
@@ -167,12 +165,12 @@ function drawTrail() {
 }
 
 function applyMix() {
-  const [echo, level, pan, length] =
+  const [echo, level, speed, length] =
     controls.map((control) => Number(selectedValue(control)));
   updateKnobs();
 
   image.style.filter = `brightness(${level})`;
-  image.style.transform = `translateX(${pan * 9}%)`;
+  video.playbackRate = speed;
   if (repeatLength !== length) {
     repeatLength = length;
     anchorRepeat();
@@ -184,10 +182,10 @@ function applyMix() {
 
   if (audio) {
     const now = audio.context.currentTime;
+    for (const { media } of audio.stems) media.playbackRate = speed;
     audio.wet.gain.setTargetAtTime(echo * 0.45, now, 0.025);
     audio.feedback.gain.setTargetAtTime(echo * 0.4, now, 0.025);
     audio.level.gain.setTargetAtTime(level, now, 0.025);
-    audio.pan.pan.setTargetAtTime(pan, now, 0.025);
   }
 }
 

@@ -56,14 +56,14 @@
             </span>
             <output for="level">100%</output>
           </label>
-          <label for="pan">Pan
+          <label for="speed">Speed
             <span class="knob">
-              <input id="pan" type="range" min="0" max="2" step="1" value="1"
-                data-values="-1|0|1" data-labels="Left|Center|Right"
-                title="Move sound and picture left or right" />
+              <input id="speed" type="range" min="0" max="3" step="1" value="1"
+                data-values="0.5|1|1.5|2" data-labels="0.50×|1.00×|1.50×|2.00×"
+                title="Change playback speed and tape pitch together" />
               <span class="knob-face" aria-hidden="true"></span>
             </span>
-            <output for="pan">Center</output>
+            <output for="speed">1.00×</output>
           </label>
           <label for="loop">Loop
             <span class="knob">
@@ -92,6 +92,6 @@
         </aside>
       </section>
     </main>
-    <script type="module" src="./player.js?v=25"></script>
+    <script type="module" src="./player.js?v=26"></script>
   </body>
 </html>
