@@ -6,7 +6,7 @@
     <meta name="description" content="A live audiovisual mixer for the Moss Side People's Nursery scene." />
     <link rel="icon" type="image/png" href="./media/lb-logo.png" />
     <link rel="apple-touch-icon" href="./media/lb-logo.png" />
-    <link rel="stylesheet" href="./styles.css?v=22" />
+    <link rel="stylesheet" href="./styles.css?v=23" />
     <title>Tool 02</title>
   </head>
   <body>
@@ -77,37 +77,21 @@
         </div>
         <aside class="stem-panel" aria-label="Audio stems">
           <p>Stems</p>
-          <label class="stem-channel">Vocals
-            <span class="knob">
-              <input id="stem-vocals" type="range" min="0" max="1" step="1" value="1" data-stem="vocals" title="Set the vocals stem to On or Muted" disabled />
-              <span class="knob-face" aria-hidden="true"></span>
-            </span>
-            <output for="stem-vocals">On</output>
-          </label>
-          <label class="stem-channel">Drums
-            <span class="knob">
-              <input id="stem-drums" type="range" min="0" max="1" step="1" value="1" data-stem="drums" title="Set the drums stem to On or Muted" disabled />
-              <span class="knob-face" aria-hidden="true"></span>
-            </span>
-            <output for="stem-drums">On</output>
-          </label>
-          <label class="stem-channel">Bass
-            <span class="knob">
-              <input id="stem-bass" type="range" min="0" max="1" step="1" value="1" data-stem="bass" title="Set the bass stem to On or Muted" disabled />
-              <span class="knob-face" aria-hidden="true"></span>
-            </span>
-            <output for="stem-bass">On</output>
-          </label>
-          <label class="stem-channel">Other
-            <span class="knob">
-              <input id="stem-other" type="range" min="0" max="1" step="1" value="1" data-stem="other" title="Set the other stem to On or Muted" disabled />
-              <span class="knob-face" aria-hidden="true"></span>
-            </span>
-            <output for="stem-other">On</output>
-          </label>
+          <button type="button" class="stem-toggle" data-stem="vocals" aria-pressed="true" disabled>
+            Vocals<span aria-hidden="true">On</span>
+          </button>
+          <button type="button" class="stem-toggle" data-stem="drums" aria-pressed="true" disabled>
+            Drums<span aria-hidden="true">On</span>
+          </button>
+          <button type="button" class="stem-toggle" data-stem="bass" aria-pressed="true" disabled>
+            Bass<span aria-hidden="true">On</span>
+          </button>
+          <button type="button" class="stem-toggle" data-stem="other" aria-pressed="true" disabled>
+            Other<span aria-hidden="true">On</span>
+          </button>
         </aside>
       </section>
     </main>
-    <script type="module" src="./player.js?v=24"></script>
+    <script type="module" src="./player.js?v=25"></script>
   </body>
 </html>

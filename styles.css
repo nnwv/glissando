@@ -232,8 +232,7 @@ button {
   gap: 4px;
 }
 
-.effect-panel label,
-.stem-channel {
+.effect-panel label {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: auto auto;
@@ -307,7 +306,7 @@ button {
   overflow-wrap: anywhere;
 }
 
-.effect-panel output, .stem-channel output { grid-column: 2; grid-row: 2; }
+.effect-panel output { grid-column: 2; grid-row: 2; }
 
 .stem-panel p {
   position: absolute;
@@ -318,10 +317,26 @@ button {
   white-space: nowrap;
 }
 
-.stem-channel { background: #222021; }
+.stem-toggle {
+  display: grid;
+  place-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: var(--channel-height);
+  padding: 3px;
+  border: 1px solid #555;
+  border-radius: 6px;
+  background: #18181a;
+  font-size: 0.75rem;
+  text-align: center;
+  cursor: pointer;
+}
 
-.stem-channel:has(input:disabled) {
+.stem-toggle span { font-size: 0.68rem; }
+.stem-toggle[aria-pressed="true"] { background: #322521; border-color: #bf9487; }
+.stem-toggle:disabled {
   opacity: 0.55;
+  cursor: default;
 }
 
 .control-button {
@@ -369,15 +384,15 @@ button {
 
 @media (max-width: 600px) {
   .lb-home-link { width: 28px; top: 8px; left: 8px; }
-  .effect-panel label, .stem-channel { font-size: 0.69rem; }
+  .effect-panel label, .stem-toggle { font-size: 0.69rem; }
   .controls output { font-size: 0.68rem; }
 }
 
 @media (max-width: 759px) {
   .controls { --knob-size: 34px; }
-  .effect-panel label, .stem-channel { grid-template-columns: 1fr; justify-items: center; }
+  .effect-panel label { grid-template-columns: 1fr; justify-items: center; }
   .knob { grid-row: 2; }
-  .effect-panel output, .stem-channel output { grid-column: 1; grid-row: 3; }
+  .effect-panel output { grid-column: 1; grid-row: 3; }
 }
 
 @media (max-height: 470px) {

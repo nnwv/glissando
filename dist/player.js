@@ -11,16 +11,20 @@ const status = document.querySelector('#status');
 const stemButtons = [...document.querySelectorAll('[data-stem]')];
 const controls = ['echo', 'level', 'pan', 'loop']
   .map((id) => document.getElementById(id));
-const knobs = [...controls, ...stemButtons];
-const outputs = new Map(knobs.map((input) => [
+const outputs = new Map(controls.map((input) => [
   input, document.querySelector(`output[for="${input.id}"]`),
 ]));
 const selectedValue = (input) => input.dataset.values.split('|')[input.valueAsNumber];
+const stemIsOn = (button) => button.getAttribute('aria-pressed') === 'true';
+
+function setStemOn(button, on) {
+  button.setAttribute('aria-pressed', String(on));
+  button.querySelector('span').textContent = on ? 'On' : 'Off';
+}
 
 function updateKnobs() {
-  for (const input of knobs) {
-    const text = input.dataset.labels?.split('|')[input.valueAsNumber]
-      ?? (input.valueAsNumber ? 'On' : 'Muted');
+  for (const input of controls) {
+    const text = input.dataset.labels.split('|')[input.valueAsNumber];
     const angle = -135 + 270 * input.valueAsNumber / Number(input.max);
     input.parentElement.style.setProperty('--knob-angle', `${angle}deg`);
     outputs.get(input).value = text;
@@ -117,8 +121,8 @@ function setupAudio() {
 function updateStemMix() {
   if (!audio) return;
   const ready = audio.stems.every(({ media }) => !media.paused && media.readyState >= 2 && !media.error);
-  const hasMutedStem = stemButtons.some((button) => button.valueAsNumber === 0);
-  const allMuted = stemButtons.every((button) => button.valueAsNumber === 0);
+  const hasMutedStem = stemButtons.some((button) => !stemIsOn(button));
+  const allMuted = stemButtons.every((button) => !stemIsOn(button));
   const useStems = ready && hasMutedStem;
   const now = audio.context.currentTime;
   // A seek can temporarily make the stems unavailable. Never bypass active mutes.
@@ -126,7 +130,7 @@ function updateStemMix() {
   audio.masterMute.gain.value = allMuted ? 0 : 1;
   for (const { button, gain } of audio.stems) {
     if (ready) button.disabled = false;
-    gain.gain.setTargetAtTime(useStems ? button.valueAsNumber : 0, now, 0.015);
+    gain.gain.setTargetAtTime(useStems && stemIsOn(button) ? 1 : 0, now, 0.015);
   }
 }
 
@@ -290,7 +294,7 @@ function togglePlayback() {
 
 video.preservesPitch = false;
 if ('webkitPreservesPitch' in video) video.webkitPreservesPitch = false;
-knobs.forEach(bindKnob);
+controls.forEach(bindKnob);
 controls.forEach((control) => control.addEventListener('input', applyMix));
 playButton.addEventListener('click', togglePlayback);
 fullscreenButton.addEventListener('click', toggleFullscreen);
@@ -330,15 +334,15 @@ if (video.requestVideoFrameCallback) {
 
 resetButton.addEventListener('click', () => {
   resetEffects();
-  stemButtons.forEach((button) => { button.value = button.defaultValue; });
+  stemButtons.forEach((button) => setStemOn(button, true));
   if (audio) audio.wet.gain.setValueAtTime(0, audio.context.currentTime);
   applyMix();
   updateStemMix();
 });
 
 stemButtons.forEach((button) => {
-  button.addEventListener('input', () => {
-    updateKnobs();
+  button.addEventListener('click', () => {
+    setStemOn(button, !stemIsOn(button));
     updateStemMix();
   });
 });
