@@ -6,7 +6,7 @@
     <meta name="description" content="A live audiovisual mixer for the Moss Side People's Nursery scene." />
     <link rel="icon" type="image/png" href="./media/lb-logo.png" />
     <link rel="apple-touch-icon" href="./media/lb-logo.png" />
-    <link rel="stylesheet" href="./styles.css?v=21" />
+    <link rel="stylesheet" href="./styles.css?v=20" />
     <title>Tool 02</title>
   </head>
   <body>
@@ -37,51 +37,88 @@
           </button>
           <button id="resetButton" class="control-button" type="button">Reset mix</button>
         </div>
-        <div class="effect-panel" id="effectGrid" role="group" aria-label="Effects grid. Drag toward the back to increase the setting, or use the arrow keys.">
-          <label class="grid-piece" for="speed"><span class="piece-name">Speed</span>
+        <div class="effect-panel" role="group" aria-label="Effects">
+          <label for="speed">Speed
+            <span class="knob">
               <input id="speed" type="range" min="0" max="3" step="1" value="1"
                 data-values="0.5|1|1.5|2" data-labels="0.50×|1.00×|1.50×|2.00×"
                 title="Change playback speed and tape pitch together" />
+              <span class="knob-face" aria-hidden="true"></span>
+            </span>
             <output for="speed">1.00×</output>
           </label>
-          <label class="grid-piece" for="filter"><span class="piece-name">Filter</span>
+          <label for="filter">Filter
+            <span class="knob">
               <input id="filter" type="range" min="0" max="3" step="1" value="0"
                 data-values="0|0.33|0.67|1" data-labels="0%|33%|67%|100%"
                 title="Muffle the sound and blur the image" />
+              <span class="knob-face" aria-hidden="true"></span>
+            </span>
             <output for="filter">0%</output>
           </label>
-          <label class="grid-piece" for="echo"><span class="piece-name">Echo</span>
+          <label for="echo">Echo
+            <span class="knob">
               <input id="echo" type="range" min="0" max="3" step="1" value="0"
                 data-values="0|0.33|0.67|1" data-labels="0%|33%|67%|100%"
                 title="Add audio repeats and frame trails" />
+              <span class="knob-face" aria-hidden="true"></span>
+            </span>
             <output for="echo">0%</output>
           </label>
-          <label class="grid-piece" for="level"><span class="piece-name">Level</span>
+          <label for="level">Level
+            <span class="knob">
               <input id="level" type="range" min="0" max="3" step="1" value="2"
                 data-values="0|0.5|1|1.5" data-labels="0%|50%|100%|150%"
                 title="Adjust volume and brightness together" />
+              <span class="knob-face" aria-hidden="true"></span>
+            </span>
             <output for="level">100%</output>
           </label>
-          <label class="grid-piece" for="repeat"><span class="piece-name">Repeat</span>
-            <input id="repeat" type="range" min="0" max="7" step="1" value="0"
-              data-values="0|0.18|0.375|0.75|2|4|8|16" data-labels="Off|180 ms|375 ms|750 ms|2 s|4 s|8 s|16 s"
-              title="Move back from short stutters to longer loops" />
-            <output for="repeat">Off</output>
+          <label for="pan">Pan
+            <span class="knob">
+              <input id="pan" type="range" min="0" max="2" step="1" value="1"
+                data-values="-1|0|1" data-labels="Left|Center|Right"
+                title="Move sound and picture left or right" />
+              <span class="knob-face" aria-hidden="true"></span>
+            </span>
+            <output for="pan">Center</output>
           </label>
-          <label class="grid-piece" for="drive"><span class="piece-name">Drive</span>
+          <label for="stutter">Stutter
+            <span class="knob">
+              <input id="stutter" type="range" min="0" max="3" step="1" value="0"
+                data-values="0|0.75|0.375|0.18" data-labels="Off|750 ms|375 ms|180 ms"
+                title="Repeat a short slice of audio and video" />
+              <span class="knob-face" aria-hidden="true"></span>
+            </span>
+            <output for="stutter">Off</output>
+          </label>
+          <label for="loop">Loop
+            <span class="knob">
+              <input id="loop" type="range" min="0" max="4" step="1" value="0"
+                data-values="0|2|4|8|16" data-labels="Off|2 s|4 s|8 s|16 s"
+                title="Repeat a section of sound and picture. Engaging Loop turns Stutter off." />
+              <span class="knob-face" aria-hidden="true"></span>
+            </span>
+            <output for="loop">Off</output>
+          </label>
+          <label for="drive">Drive
+            <span class="knob">
               <input id="drive" type="range" min="0" max="3" step="1" value="0"
                 data-values="0|0.33|0.67|1" data-labels="Off|Low|Mid|High"
                 title="Add saturation, contrast, and grain" />
+              <span class="knob-face" aria-hidden="true"></span>
+            </span>
             <output for="drive">Off</output>
           </label>
-          <div class="grid-piece spatial-piece" role="group" aria-label="Pan and Distance" title="Drag sideways to pan and back or forward for distance. Use Tab to select an axis and arrow keys to adjust.">
-            <span class="piece-name">Position</span>
-            <input id="pan" type="range" min="0" max="2" step="1" value="1" aria-label="Pan"
-              data-values="-1|0|1" data-labels="Left|Center|Right" />
-            <input id="distance" type="range" min="0" max="3" step="1" value="0" aria-label="Distance"
-              data-values="0|0.33|0.67|1" data-labels="Close|Near|Far|Distant" />
-            <span class="piece-values"><output for="pan">Center</output> · <output for="distance">Close</output></span>
-          </div>
+          <label for="distance"><span class="channel-name">Distance</span>
+            <span class="knob">
+              <input id="distance" type="range" min="0" max="3" step="1" value="0"
+                data-values="0|0.33|0.67|1" data-labels="Close|Near|Far|Distant"
+                title="Add reverb and move the picture farther away" />
+              <span class="knob-face" aria-hidden="true"></span>
+            </span>
+            <output for="distance">Close</output>
+          </label>
         </div>
         <aside class="stem-panel" aria-label="Audio stems">
           <p>Stems</p>
@@ -116,6 +153,6 @@
         </aside>
       </section>
     </main>
-    <script type="module" src="./player.js?v=23"></script>
+    <script type="module" src="./player.js?v=22"></script>
   </body>
 </html>
