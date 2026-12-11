@@ -157,16 +157,6 @@ button {
   position: relative;
 }
 
-.image-mix::after {
-  position: absolute;
-  inset: 0;
-  content: "";
-  pointer-events: none;
-  background-image: var(--grain-tile, none);
-  opacity: var(--grain-opacity, 0);
-  mix-blend-mode: soft-light;
-}
-
 .picture:fullscreen {
   width: 100%;
   height: 100%;
@@ -319,17 +309,6 @@ button {
 
 .effect-panel output, .stem-channel output { grid-column: 2; grid-row: 2; }
 
-.effect-panel label[for="distance"] {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto auto;
-  justify-items: center;
-  text-align: center;
-}
-
-.channel-name { max-width: 100%; overflow-wrap: anywhere; }
-.effect-panel label[for="distance"] .knob { grid-row: 2; max-width: 100%; }
-.effect-panel label[for="distance"] output { grid-column: 1; grid-row: 3; }
-
 .stem-panel p {
   position: absolute;
   width: 1px;
@@ -377,13 +356,12 @@ button {
 @media (min-width: 760px) {
   .controls { grid-template-columns: auto minmax(0, 1fr); }
   .effect-panel, .stem-panel { grid-column: 1 / -1; }
-  .effect-panel { grid-template-columns: repeat(9, minmax(0, 1fr)); }
 }
 
 @media (min-width: 1120px) {
   .controls {
     --channel-height: 92px;
-    grid-template-columns: minmax(0, 9fr) minmax(0, 4fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .effect-panel { grid-column: 1; }
   .stem-panel { grid-column: 2; }
@@ -397,7 +375,6 @@ button {
 
 @media (max-width: 759px) {
   .controls { --knob-size: 34px; }
-  .effect-panel { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .effect-panel label, .stem-channel { grid-template-columns: 1fr; justify-items: center; }
   .knob { grid-row: 2; }
   .effect-panel output, .stem-channel output { grid-column: 1; grid-row: 3; }
