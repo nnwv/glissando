@@ -246,7 +246,10 @@ function applyMix() {
   const [delay, drive, speed, length] = controls.map(selectedValue);
   updateKnobs();
 
-  image.style.filter = `brightness(${1 + drive * 0.5})`;
+  const driveOffset = (drive - 0.5) * 2;
+  const saturation = Math.max(0, driveOffset);
+  const brightness = 1 + driveOffset * (driveOffset < 0 ? 0.75 : 0.5);
+  image.style.filter = `brightness(${brightness})`;
   video.playbackRate = speed;
   if (repeatLength !== length) {
     repeatLength = length;
@@ -264,9 +267,9 @@ function applyMix() {
     audio.delay.delayTime.setTargetAtTime(delay, now, 0.025);
     audio.wet.gain.setTargetAtTime(wetAmount * 0.38, now, 0.025);
     audio.feedback.gain.setTargetAtTime(wetAmount * 0.3, now, 0.025);
-    audio.clean.gain.setTargetAtTime(1 - drive, now, 0.025);
-    audio.driveInput.gain.setTargetAtTime(1 + 2 * drive, now, 0.025);
-    audio.driveWet.gain.setTargetAtTime(drive, now, 0.025);
+    audio.clean.gain.setTargetAtTime(1 - saturation, now, 0.025);
+    audio.driveInput.gain.setTargetAtTime(1 + 2 * saturation, now, 0.025);
+    audio.driveWet.gain.setTargetAtTime(saturation, now, 0.025);
   }
 }
 
