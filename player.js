@@ -156,6 +156,7 @@ function setupAudio() {
   });
   const delay = context.createDelay(1);
   const feedback = context.createGain();
+  const delayDry = context.createGain();
   const wet = context.createGain();
   const clean = context.createGain();
   const driveInput = context.createGain();
@@ -177,10 +178,10 @@ function setupAudio() {
   source.connect(original).connect(mix);
   mix.connect(clean).connect(effected);
   mix.connect(driveInput).connect(saturator).connect(driveWet).connect(effected);
-  effected.connect(transport).connect(masterMute).connect(context.destination);
+  effected.connect(delayDry).connect(transport).connect(masterMute).connect(context.destination);
   effected.connect(delay).connect(wet).connect(transport);
   delay.connect(feedback).connect(delay);
-  return { context, original, stems, delay, wet, feedback, clean, driveInput, driveWet, transport, masterMute };
+  return { context, original, stems, delay, delayDry, wet, feedback, clean, driveInput, driveWet, transport, masterMute };
 }
 
 function updateStemMix() {
@@ -265,8 +266,10 @@ function applyMix() {
     const now = audio.context.currentTime;
     for (const { media } of audio.stems) media.playbackRate = speed;
     audio.delay.delayTime.setTargetAtTime(delay, now, 0.025);
-    audio.wet.gain.setTargetAtTime(wetAmount * 0.38, now, 0.025);
-    audio.feedback.gain.setTargetAtTime(wetAmount * 0.3, now, 0.025);
+    // Make room for the delayed signal so the dry mix doesn't mask the repeats.
+    audio.delayDry.gain.setTargetAtTime(1 - wetAmount * 0.67, now, 0.025);
+    audio.wet.gain.setTargetAtTime(wetAmount * 0.42, now, 0.025);
+    audio.feedback.gain.setTargetAtTime(wetAmount * 0.43, now, 0.025);
     audio.clean.gain.setTargetAtTime(1 - saturation, now, 0.025);
     audio.driveInput.gain.setTargetAtTime(1 + 2 * saturation, now, 0.025);
     audio.driveWet.gain.setTargetAtTime(saturation, now, 0.025);
