@@ -24,6 +24,46 @@ function setStemOn(button, on) {
   button.querySelector('span').textContent = on ? 'On' : 'Off';
 }
 
+let activeEffect = controls[0];
+
+function selectEffect(input) {
+  activeEffect.closest('label').classList.remove('is-selected');
+  activeEffect = input;
+  activeEffect.closest('label').classList.add('is-selected');
+}
+
+function handleMixKey(event) {
+  if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const target = event.target;
+  if (target instanceof HTMLElement && (target.isContentEditable ||
+      (target.matches('input, textarea, select') && !controls.includes(target)))) return;
+
+  if (/^[1-4]$/.test(event.key)) {
+    event.preventDefault();
+    if (!event.repeat) stemButtons[Number(event.key) - 1].click();
+    return;
+  }
+
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    const direction = event.key === 'ArrowRight' ? 1 : -1;
+    const next = (controls.indexOf(activeEffect) + direction + controls.length) % controls.length;
+    controls[next].focus({ preventScroll: true });
+    return;
+  }
+
+  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+  event.preventDefault();
+  const min = Number(activeEffect.min);
+  const max = Number(activeEffect.max);
+  const step = activeEffect.step === 'any' ? (max - min) / 50 : Number(activeEffect.step);
+  const direction = event.key === 'ArrowUp' ? 1 : -1;
+  const value = Math.min(max, Math.max(min, activeEffect.valueAsNumber + direction * step));
+  if (value === activeEffect.valueAsNumber) return;
+  activeEffect.value = String(value);
+  activeEffect.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
 function updateKnobs() {
   for (const input of controls) {
     let text = input.dataset.labels?.split('|')[input.valueAsNumber]
@@ -334,7 +374,12 @@ function togglePlayback() {
 video.preservesPitch = false;
 if ('webkitPreservesPitch' in video) video.webkitPreservesPitch = false;
 controls.forEach(bindKnob);
-controls.forEach((control) => control.addEventListener('input', applyMix));
+controls.forEach((control) => {
+  control.addEventListener('focus', () => selectEffect(control));
+  control.addEventListener('input', applyMix);
+});
+selectEffect(activeEffect);
+document.addEventListener('keydown', handleMixKey);
 playButton.addEventListener('click', togglePlayback);
 fullscreenButton.addEventListener('click', toggleFullscreen);
 document.addEventListener('fullscreenchange', updateFullscreenButton);

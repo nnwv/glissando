@@ -6,7 +6,7 @@
     <meta name="description" content="A live audiovisual mixer for the Moss Side People's Nursery scene." />
     <link rel="icon" type="image/png" href="./media/lb-logo.png" />
     <link rel="apple-touch-icon" href="./media/lb-logo.png" />
-    <link rel="stylesheet" href="./styles.css?v=23" />
+    <link rel="stylesheet" href="./styles.css?v=24" />
     <title>Tool 02</title>
   </head>
   <body>
@@ -40,7 +40,7 @@
         <div class="effect-panel" role="group" aria-label="Effects">
           <label for="delay">Delay
             <span class="knob">
-              <input id="delay" type="range" min="0" max="0.85" step="any" value="0"
+              <input id="delay" type="range" min="0" max="0.85" step="any" value="0" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
                 title="Set the time between audio repeats and the video trail" />
               <span class="knob-face" aria-hidden="true"></span>
             </span>
@@ -48,7 +48,7 @@
           </label>
           <label for="drive">Drive
             <span class="knob">
-              <input id="drive" type="range" min="0" max="1" step="any" value="0"
+              <input id="drive" type="range" min="0" max="1" step="any" value="0" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
                 title="Add audio saturation and brighten the image" />
               <span class="knob-face" aria-hidden="true"></span>
             </span>
@@ -56,7 +56,7 @@
           </label>
           <label for="speed">Speed
             <span class="knob">
-              <input id="speed" type="range" min="0.5" max="2" step="any" value="1"
+              <input id="speed" type="range" min="0.5" max="2" step="any" value="1" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
                 title="Change playback speed and tape pitch together" />
               <span class="knob-face" aria-hidden="true"></span>
             </span>
@@ -64,7 +64,7 @@
           </label>
           <label for="loop">Loop
             <span class="knob">
-              <input id="loop" type="range" min="0" max="5" step="1" value="0"
+              <input id="loop" type="range" min="0" max="5" step="1" value="0" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
                 data-values="0|0.5|1|2|4|8" data-labels="Off|0.5 s|1 s|2 s|4 s|8 s"
                 title="Repeat a section of sound and picture" />
               <span class="knob-face" aria-hidden="true"></span>
@@ -74,21 +74,21 @@
         </div>
         <aside class="stem-panel" aria-label="Audio stems">
           <p>Stems</p>
-          <button type="button" class="stem-toggle" data-stem="vocals" aria-pressed="true" disabled>
+          <button type="button" class="stem-toggle" data-stem="vocals" aria-pressed="true" aria-keyshortcuts="1">
             Vocals<span aria-hidden="true">On</span>
           </button>
-          <button type="button" class="stem-toggle" data-stem="drums" aria-pressed="true" disabled>
+          <button type="button" class="stem-toggle" data-stem="drums" aria-pressed="true" aria-keyshortcuts="2">
             Drums<span aria-hidden="true">On</span>
           </button>
-          <button type="button" class="stem-toggle" data-stem="bass" aria-pressed="true" disabled>
+          <button type="button" class="stem-toggle" data-stem="bass" aria-pressed="true" aria-keyshortcuts="3">
             Bass<span aria-hidden="true">On</span>
           </button>
-          <button type="button" class="stem-toggle" data-stem="other" aria-pressed="true" disabled>
+          <button type="button" class="stem-toggle" data-stem="other" aria-pressed="true" aria-keyshortcuts="4">
             Synth<span aria-hidden="true">On</span>
           </button>
         </aside>
       </section>
     </main>
-    <script type="module" src="./player.js?v=28"></script>
+    <script type="module" src="./player.js?v=29"></script>
   </body>
 </html>

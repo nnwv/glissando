@@ -248,6 +248,11 @@ button {
   font-size: 0.75rem;
 }
 
+.effect-panel label.is-selected {
+  border-color: #eab3a4;
+  background: #322521;
+}
+
 .knob {
   position: relative;
   display: grid;
