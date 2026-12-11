@@ -257,7 +257,8 @@ function applyMix() {
     anchorRepeat();
   }
   delaySeconds = delay;
-  const wetAmount = Math.min(1, delay / 0.05);
+  const delayAmount = delay / Number(controls[0].max);
+  const wetAmount = Math.sqrt(delayAmount);
   trail.style.opacity = String(wetAmount * 0.5);
   if (!delay) clearTrail();
   else if (!video.paused && trailFrame === null) drawTrail();
@@ -267,9 +268,9 @@ function applyMix() {
     for (const { media } of audio.stems) media.playbackRate = speed;
     audio.delay.delayTime.setTargetAtTime(delay, now, 0.025);
     // Make room for the delayed signal so the dry mix doesn't mask the repeats.
-    audio.delayDry.gain.setTargetAtTime(1 - wetAmount * 0.67, now, 0.025);
-    audio.wet.gain.setTargetAtTime(wetAmount * 0.42, now, 0.025);
-    audio.feedback.gain.setTargetAtTime(wetAmount * 0.43, now, 0.025);
+    audio.delayDry.gain.setTargetAtTime(1 - wetAmount * 0.8, now, 0.025);
+    audio.wet.gain.setTargetAtTime(wetAmount * 0.55, now, 0.025);
+    audio.feedback.gain.setTargetAtTime(wetAmount * 0.62, now, 0.025);
     audio.clean.gain.setTargetAtTime(1 - saturation, now, 0.025);
     audio.driveInput.gain.setTargetAtTime(1 + 2 * saturation, now, 0.025);
     audio.driveWet.gain.setTargetAtTime(saturation, now, 0.025);
@@ -299,6 +300,7 @@ function updateTransport() {
   const playing = !video.paused && !video.ended;
   playButton.setAttribute('aria-pressed', String(playing));
   playLabel.textContent = playing ? 'Pause' : 'Play';
+  playButton.title = playing ? 'Pause the video and audio' : 'Play the video and audio';
   if (audio) {
     audio.transport.gain.setTargetAtTime(playing ? 1 : 0, audio.context.currentTime, 0.01);
   }
