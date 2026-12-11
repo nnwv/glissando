@@ -34,6 +34,11 @@ input {
 
 button {
   color: inherit;
+  text-transform: inherit;
+}
+
+body {
+  text-transform: uppercase;
 }
 
 .lb-home-link {
@@ -101,6 +106,7 @@ button {
   color: #ddd;
   font-size: 0.875rem;
   line-height: 1.4;
+  text-transform: none;
   box-shadow: 0 6px 20px #0008;
 }
 
