@@ -40,26 +40,23 @@
         <div class="effect-panel" role="group" aria-label="Effects">
           <label for="echo">Echo
             <span class="knob">
-              <input id="echo" type="range" min="0" max="3" step="1" value="0"
-                data-values="0|0.33|0.67|1" data-labels="0%|33%|67%|100%"
+              <input id="echo" type="range" min="0" max="1" step="any" value="0"
                 title="Add audio repeats and frame trails" />
               <span class="knob-face" aria-hidden="true"></span>
             </span>
             <output for="echo">0%</output>
           </label>
-          <label for="level">Level
+          <label for="drive">Drive
             <span class="knob">
-              <input id="level" type="range" min="0" max="3" step="1" value="2"
-                data-values="0|0.5|1|1.5" data-labels="0%|50%|100%|150%"
-                title="Adjust volume and brightness together" />
+              <input id="drive" type="range" min="0" max="1" step="any" value="0"
+                title="Add audio saturation and brighten the image" />
               <span class="knob-face" aria-hidden="true"></span>
             </span>
-            <output for="level">100%</output>
+            <output for="drive">0%</output>
           </label>
           <label for="speed">Speed
             <span class="knob">
-              <input id="speed" type="range" min="0" max="3" step="1" value="1"
-                data-values="0.5|1|1.5|2" data-labels="0.50×|1.00×|1.50×|2.00×"
+              <input id="speed" type="range" min="0.5" max="2" step="any" value="1"
                 title="Change playback speed and tape pitch together" />
               <span class="knob-face" aria-hidden="true"></span>
             </span>
@@ -67,8 +64,8 @@
           </label>
           <label for="loop">Loop
             <span class="knob">
-              <input id="loop" type="range" min="0" max="4" step="1" value="0"
-                data-values="0|2|4|8|16" data-labels="Off|2 s|4 s|8 s|16 s"
+              <input id="loop" type="range" min="0" max="5" step="1" value="0"
+                data-values="0|0.5|1|2|4|8" data-labels="Off|0.5 s|1 s|2 s|4 s|8 s"
                 title="Repeat a section of sound and picture" />
               <span class="knob-face" aria-hidden="true"></span>
             </span>
@@ -92,6 +89,6 @@
         </aside>
       </section>
     </main>
-    <script type="module" src="./player.js?v=26"></script>
+    <script type="module" src="./player.js?v=27"></script>
   </body>
 </html>

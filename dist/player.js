@@ -9,12 +9,14 @@ const resetButton = document.querySelector('#resetButton');
 const fullscreenButton = document.querySelector('#fullscreenButton');
 const status = document.querySelector('#status');
 const stemButtons = [...document.querySelectorAll('[data-stem]')];
-const controls = ['echo', 'level', 'speed', 'loop']
+const controls = ['echo', 'drive', 'speed', 'loop']
   .map((id) => document.getElementById(id));
 const outputs = new Map(controls.map((input) => [
   input, document.querySelector(`output[for="${input.id}"]`),
 ]));
-const selectedValue = (input) => input.dataset.values.split('|')[input.valueAsNumber];
+const selectedValue = (input) => input.dataset.values
+  ? Number(input.dataset.values.split('|')[input.valueAsNumber])
+  : input.valueAsNumber;
 const stemIsOn = (button) => button.getAttribute('aria-pressed') === 'true';
 
 function setStemOn(button, on) {
@@ -24,8 +26,10 @@ function setStemOn(button, on) {
 
 function updateKnobs() {
   for (const input of controls) {
-    const text = input.dataset.labels.split('|')[input.valueAsNumber];
-    const angle = -135 + 270 * input.valueAsNumber / Number(input.max);
+    const text = input.dataset.labels?.split('|')[input.valueAsNumber]
+      ?? (input.id === 'speed' ? `${input.valueAsNumber.toFixed(2)}×` : `${Math.round(input.valueAsNumber * 100)}%`);
+    const min = Number(input.min);
+    const angle = -135 + 270 * (input.valueAsNumber - min) / (Number(input.max) - min);
     input.parentElement.style.setProperty('--knob-angle', `${angle}deg`);
     outputs.get(input).value = text;
     input.setAttribute('aria-valuetext', text);
@@ -34,8 +38,11 @@ function updateKnobs() {
 
 function bindKnob(input) {
   let drag;
-  function setStep(step) {
-    const next = Math.max(0, Math.min(Number(input.max), step));
+  const stepped = input.step !== 'any';
+  const min = Number(input.min);
+  const max = Number(input.max);
+  function setValue(value) {
+    const next = Math.max(min, Math.min(max, stepped ? Math.round(value) : value));
     if (next === input.valueAsNumber) return;
     input.value = String(next);
     input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -56,11 +63,11 @@ function bindKnob(input) {
     if (Math.hypot(dx, dy) >= 5) drag.moved = true;
     if (!drag.moved) return;
     const movement = Math.abs(dx) > Math.abs(dy) ? dx : dy;
-    setStep(drag.initial + Math.round(movement / 18));
+    setValue(drag.initial + (stepped ? movement / 18 : movement * (max - min) / 140));
   });
   input.addEventListener('pointerup', (event) => {
     if (drag?.id !== event.pointerId) return;
-    if (!drag.moved) setStep((input.valueAsNumber + 1) % (Number(input.max) + 1));
+    if (!drag.moved && stepped) setValue(input.valueAsNumber >= max ? min : input.valueAsNumber + 1);
   });
   input.addEventListener('lostpointercapture', () => { drag = undefined; });
 }
@@ -99,7 +106,11 @@ function setupAudio() {
   const delay = context.createDelay(1);
   const feedback = context.createGain();
   const wet = context.createGain();
-  const level = context.createGain();
+  const clean = context.createGain();
+  const driveInput = context.createGain();
+  const saturator = context.createWaveShaper();
+  const driveWet = context.createGain();
+  const effected = context.createGain();
   const transport = context.createGain();
   const masterMute = context.createGain();
 
@@ -107,13 +118,18 @@ function setupAudio() {
   transport.gain.value = 0;
   wet.gain.value = 0;
   feedback.gain.value = 0;
+  driveWet.gain.value = 0;
+  saturator.curve = Float32Array.from({ length: 2049 }, (_, i) =>
+    0.85 * Math.tanh((i / 1024 - 1) * 2) / Math.tanh(2));
+  saturator.oversample = '2x';
 
   source.connect(original).connect(mix);
-  mix.connect(level);
-  level.connect(transport).connect(masterMute).connect(context.destination);
-  level.connect(delay).connect(wet).connect(transport);
+  mix.connect(clean).connect(effected);
+  mix.connect(driveInput).connect(saturator).connect(driveWet).connect(effected);
+  effected.connect(transport).connect(masterMute).connect(context.destination);
+  effected.connect(delay).connect(wet).connect(transport);
   delay.connect(feedback).connect(delay);
-  return { context, original, stems, wet, feedback, level, transport, masterMute };
+  return { context, original, stems, wet, feedback, clean, driveInput, driveWet, transport, masterMute };
 }
 
 function updateStemMix() {
@@ -165,11 +181,10 @@ function drawTrail() {
 }
 
 function applyMix() {
-  const [echo, level, speed, length] =
-    controls.map((control) => Number(selectedValue(control)));
+  const [echo, drive, speed, length] = controls.map(selectedValue);
   updateKnobs();
 
-  image.style.filter = `brightness(${level})`;
+  image.style.filter = `brightness(${1 + drive * 0.5})`;
   video.playbackRate = speed;
   if (repeatLength !== length) {
     repeatLength = length;
@@ -185,7 +200,9 @@ function applyMix() {
     for (const { media } of audio.stems) media.playbackRate = speed;
     audio.wet.gain.setTargetAtTime(echo * 0.45, now, 0.025);
     audio.feedback.gain.setTargetAtTime(echo * 0.4, now, 0.025);
-    audio.level.gain.setTargetAtTime(level, now, 0.025);
+    audio.clean.gain.setTargetAtTime(1 - drive, now, 0.025);
+    audio.driveInput.gain.setTargetAtTime(1 + 2 * drive, now, 0.025);
+    audio.driveWet.gain.setTargetAtTime(drive, now, 0.025);
   }
 }
 
