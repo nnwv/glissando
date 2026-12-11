@@ -319,6 +319,17 @@ button {
 
 .effect-panel output, .stem-channel output { grid-column: 2; grid-row: 2; }
 
+.effect-panel label[for="distance"] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  justify-items: center;
+  text-align: center;
+}
+
+.channel-name { max-width: 100%; overflow-wrap: anywhere; }
+.effect-panel label[for="distance"] .knob { grid-row: 2; max-width: 100%; }
+.effect-panel label[for="distance"] output { grid-column: 1; grid-row: 3; }
+
 .stem-panel p {
   position: absolute;
   width: 1px;

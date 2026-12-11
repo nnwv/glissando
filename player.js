@@ -120,7 +120,7 @@ function setupAudio() {
     context.createMediaElementSource(media).connect(gain).connect(mix);
     media.addEventListener('error', () => {
       stemButtons.forEach((item) => { item.disabled = true; });
-      showError('The individual stems couldn’t load. The original mix is still available.');
+      showError('The individual stems couldn’t load. Reset Mix to hear the original soundtrack.');
       updateStemMix();
     });
     return { button, media, gain };
@@ -141,6 +141,7 @@ function setupAudio() {
   const reverb = context.createConvolver();
   const reverbWet = context.createGain();
   const transport = context.createGain();
+  const masterMute = context.createGain();
 
   filter.type = 'lowpass';
   filter.Q.value = 0;
@@ -161,19 +162,23 @@ function setupAudio() {
   tone.connect(shaper).connect(driveWet).connect(level);
   level.connect(pan);
   level.connect(delay).connect(wet).connect(pan);
-  pan.connect(direct).connect(transport).connect(context.destination);
+  pan.connect(direct).connect(transport).connect(masterMute).connect(context.destination);
   pan.connect(reverb).connect(reverbWet).connect(transport);
   delay.connect(feedback).connect(delay);
   return { context, original, stems, filter, dry, filtered, wet, feedback, level,
-    shaper, driveWet, driveDry, pan, direct, reverbWet, transport };
+    shaper, driveWet, driveDry, pan, direct, reverbWet, transport, masterMute };
 }
 
 function updateStemMix() {
   if (!audio) return;
   const ready = audio.stems.every(({ media }) => !media.paused && media.readyState >= 2 && !media.error);
-  const useStems = ready && stemButtons.some((button) => button.valueAsNumber === 0);
+  const hasMutedStem = stemButtons.some((button) => button.valueAsNumber === 0);
+  const allMuted = stemButtons.every((button) => button.valueAsNumber === 0);
+  const useStems = ready && hasMutedStem;
   const now = audio.context.currentTime;
-  audio.original.gain.setTargetAtTime(useStems ? 0 : 1, now, 0.015);
+  // A seek can temporarily make the stems unavailable. Never bypass active mutes.
+  audio.original.gain.value = hasMutedStem ? 0 : 1;
+  audio.masterMute.gain.value = allMuted ? 0 : 1;
   for (const { button, gain } of audio.stems) {
     if (ready) button.disabled = false;
     gain.gain.setTargetAtTime(useStems ? button.valueAsNumber : 0, now, 0.015);
