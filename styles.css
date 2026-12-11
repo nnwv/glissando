@@ -42,7 +42,7 @@ button {
   left: clamp(16px, 3vw, 28px);
   z-index: 10;
   display: block;
-  width: clamp(42px, 5vw, 58px);
+  width: clamp(30px, 3.5vw, 42px);
   aspect-ratio: 1;
   opacity: 0.82;
   transition: opacity 160ms ease, transform 160ms ease;
@@ -390,7 +390,7 @@ button {
 }
 
 @media (max-width: 600px) {
-  .lb-home-link { width: 36px; top: 8px; left: 8px; }
+  .lb-home-link { width: 28px; top: 8px; left: 8px; }
   .effect-panel label, .stem-channel { font-size: 0.69rem; }
   .controls output { font-size: 0.68rem; }
 }
