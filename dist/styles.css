@@ -211,6 +211,7 @@ body {
 }
 
 .video-credit {
+  text-transform: none;
   position: absolute;
   left: max(8px, env(safe-area-inset-left));
   bottom: max(8px, env(safe-area-inset-bottom));
