@@ -204,6 +204,26 @@ button {
   aspect-ratio: auto;
 }
 
+.video-credit {
+  position: absolute;
+  left: max(8px, env(safe-area-inset-left));
+  bottom: max(8px, env(safe-area-inset-bottom));
+  max-width: calc(100% - 64px);
+  margin: 0;
+  padding: 3px 6px;
+  border-radius: 3px;
+  background: #000b;
+  color: #eee;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  pointer-events: none;
+}
+
+.video-credit cite {
+  font-style: italic;
+  font-synthesis: style;
+}
+
 .fullscreen-button {
   position: absolute;
   right: max(8px, env(safe-area-inset-right));
