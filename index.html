@@ -6,7 +6,7 @@
     <meta name="description" content="A live audiovisual mixer for the Moss Side People's Nursery scene." />
     <link rel="icon" type="image/png" href="./media/lb-logo.png" />
     <link rel="apple-touch-icon" href="./media/lb-logo.png" />
-    <link rel="stylesheet" href="./styles.css?v=17" />
+    <link rel="stylesheet" href="./styles.css?v=18" />
     <title>Tool 02</title>
   </head>
   <body>
@@ -92,6 +92,15 @@
             </span>
             <output for="stutter">Off</output>
           </label>
+          <label for="loop">Loop
+            <span class="knob">
+              <input id="loop" type="range" min="0" max="4" step="1" value="0"
+                data-values="0|2|4|8|16" data-labels="Off|2 s|4 s|8 s|16 s"
+                title="Repeat a section of sound and picture. Engaging Loop turns Stutter off." />
+              <span class="knob-face" aria-hidden="true"></span>
+            </span>
+            <output for="loop">Off</output>
+          </label>
           <label for="drive">Drive
             <span class="knob">
               <input id="drive" type="range" min="0" max="3" step="1" value="0"
@@ -144,6 +153,6 @@
         </aside>
       </section>
     </main>
-    <script type="module" src="./player.js?v=20"></script>
+    <script type="module" src="./player.js?v=21"></script>
   </body>
 </html>

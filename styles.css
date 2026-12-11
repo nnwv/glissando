@@ -223,11 +223,13 @@ button {
 }
 
 .controls {
+  --channel-height: 76px;
+  --knob-size: 46px;
   width: min(1240px, 100%);
   margin: 0 auto;
   display: grid;
-  gap: 5px 8px;
-  padding: 6px;
+  gap: 8px;
+  padding: 10px;
   border: 1px solid #444;
   border-radius: 12px;
   background: #101113;
@@ -248,6 +250,7 @@ button {
   align-items: center;
   column-gap: 4px;
   min-width: 0;
+  min-height: var(--channel-height);
   padding: 3px;
   border: 1px solid #353638;
   border-radius: 6px;
@@ -262,8 +265,8 @@ button {
   place-items: center;
   grid-column: 1;
   grid-row: 1 / 3;
-  width: 30px;
-  height: 34px;
+  width: var(--knob-size);
+  height: var(--knob-size);
 }
 
 .knob input {
@@ -282,7 +285,7 @@ button {
 .knob input:disabled { cursor: default; }
 
 .knob-face {
-  width: 26px;
+  width: calc(var(--knob-size) - 4px);
   aspect-ratio: 1;
   border: 1px solid #81645b;
   border-radius: 50%;
@@ -355,19 +358,22 @@ button {
 }
 
 .transport button {
-  min-height: 32px;
+  min-height: 44px;
   padding: 4px 10px;
   font-size: 0.8rem;
 }
 
-@media (min-width: 640px) {
+@media (min-width: 760px) {
   .controls { grid-template-columns: auto minmax(0, 1fr); }
   .effect-panel, .stem-panel { grid-column: 1 / -1; }
-  .effect-panel { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .effect-panel { grid-template-columns: repeat(9, minmax(0, 1fr)); }
 }
 
-@media (min-width: 1080px) {
-  .controls { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+@media (min-width: 1120px) {
+  .controls {
+    --channel-height: 92px;
+    grid-template-columns: minmax(0, 9fr) minmax(0, 4fr);
+  }
   .effect-panel { grid-column: 1; }
   .stem-panel { grid-column: 2; }
 }
@@ -376,6 +382,19 @@ button {
   .lb-home-link { width: 36px; top: 8px; left: 8px; }
   .effect-panel label, .stem-channel { font-size: 0.69rem; }
   .controls output { font-size: 0.68rem; }
+}
+
+@media (max-width: 759px) {
+  .controls { --knob-size: 34px; }
+  .effect-panel { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .effect-panel label, .stem-channel { grid-template-columns: 1fr; justify-items: center; }
+  .knob { grid-row: 2; }
+  .effect-panel output, .stem-channel output { grid-column: 1; grid-row: 3; }
+}
+
+@media (max-height: 470px) {
+  .controls { --channel-height: 41px; --knob-size: 24px; padding: 5px; gap: 4px; }
+  .transport button { min-height: 30px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

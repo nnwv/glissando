@@ -9,7 +9,7 @@ const resetButton = document.querySelector('#resetButton');
 const fullscreenButton = document.querySelector('#fullscreenButton');
 const status = document.querySelector('#status');
 const stemButtons = [...document.querySelectorAll('[data-stem]')];
-const controls = ['speed', 'filter', 'echo', 'level', 'pan', 'stutter', 'drive', 'distance']
+const controls = ['speed', 'filter', 'echo', 'level', 'pan', 'stutter', 'drive', 'distance', 'loop']
   .map((id) => document.getElementById(id));
 const knobs = [...controls, ...stemButtons];
 const outputs = new Map(knobs.map((input) => [
@@ -67,8 +67,8 @@ let trailFrame = null;
 let previousVideoTime = -1;
 let echoAmount = 0;
 let starting = false;
-let stutterLength = 0;
-let stutterStart = 0;
+let repeatLength = 0;
+let repeatStart = 0;
 
 function makeDriveCurve(amount) {
   const strength = 1 + amount * 7;
@@ -213,7 +213,7 @@ function drawTrail() {
 }
 
 function applyMix() {
-  const [speed, filter, echo, level, pan, stutter, drive, distance] =
+  const [speed, filter, echo, level, pan, stutter, drive, distance, loop] =
     controls.map((control) => Number(selectedValue(control)));
   updateKnobs();
 
@@ -222,11 +222,10 @@ function applyMix() {
   const imageScale = (1 - distance * 0.3).toFixed(3);
   image.style.transform = `translateX(${pan * 9}%) scale(${imageScale})`;
   image.style.setProperty('--grain-opacity', String(drive * 0.45));
-  if (stutterLength !== stutter) {
-    stutterLength = stutter;
-    stutterStart = Number.isFinite(video.duration)
-      ? Math.min(video.currentTime, Math.max(0, video.duration - stutter - 0.1))
-      : video.currentTime;
+  const length = loop || stutter;
+  if (repeatLength !== length) {
+    repeatLength = length;
+    anchorRepeat();
   }
   echoAmount = echo;
   trail.style.opacity = String(echo * 0.8);
@@ -259,10 +258,16 @@ function resetEffects() {
   });
 }
 
-function loopStutter() {
-  if (!stutterLength || video.paused || video.seeking || video.readyState < 2) return;
-  if (video.currentTime >= stutterStart + stutterLength) {
-    video.currentTime = stutterStart;
+function anchorRepeat() {
+  repeatStart = Number.isFinite(video.duration)
+    ? Math.min(video.currentTime, Math.max(0, video.duration - repeatLength - 0.1))
+    : video.currentTime;
+}
+
+function repeatSection() {
+  if (!repeatLength || video.paused || video.seeking || video.readyState < 2) return;
+  if (video.currentTime >= repeatStart + repeatLength || video.currentTime < repeatStart - 0.05) {
+    video.currentTime = repeatStart;
   }
 }
 
@@ -351,7 +356,14 @@ function togglePlayback() {
 video.preservesPitch = false;
 if ('webkitPreservesPitch' in video) video.webkitPreservesPitch = false;
 knobs.forEach(bindKnob);
-controls.forEach((control) => control.addEventListener('input', applyMix));
+controls.forEach((control) => control.addEventListener('input', () => {
+  // Both knobs use the same playhead. The last active repeat effect owns it.
+  if (control.valueAsNumber > 0) {
+    if (control.id === 'loop') document.getElementById('stutter').value = '0';
+    if (control.id === 'stutter') document.getElementById('loop').value = '0';
+  }
+  applyMix();
+}));
 playButton.addEventListener('click', togglePlayback);
 fullscreenButton.addEventListener('click', toggleFullscreen);
 document.addEventListener('fullscreenchange', updateFullscreenButton);
@@ -377,14 +389,15 @@ video.addEventListener('seeked', () => {
   updateTransport();
 });
 video.addEventListener('error', () => showError('The video could not load. Reload the page to try again.'));
+video.addEventListener('loadedmetadata', anchorRepeat);
 if (video.requestVideoFrameCallback) {
   const onFrame = () => {
-    loopStutter();
+    repeatSection();
     video.requestVideoFrameCallback(onFrame);
   };
   video.requestVideoFrameCallback(onFrame);
 } else {
-  video.addEventListener('timeupdate', loopStutter);
+  video.addEventListener('timeupdate', repeatSection);
 }
 
 resetButton.addEventListener('click', () => {
