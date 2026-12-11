@@ -9,23 +9,80 @@ const resetButton = document.querySelector('#resetButton');
 const fullscreenButton = document.querySelector('#fullscreenButton');
 const status = document.querySelector('#status');
 const stemButtons = [...document.querySelectorAll('[data-stem]')];
-const controls = ['speed', 'filter', 'echo', 'level', 'pan', 'stutter', 'drive', 'distance', 'loop']
+const controls = ['speed', 'filter', 'echo', 'level', 'pan', 'repeat', 'drive', 'distance']
   .map((id) => document.getElementById(id));
-const knobs = [...controls, ...stemButtons];
-const outputs = new Map(knobs.map((input) => [
+const panControl = document.getElementById('pan');
+const distanceControl = document.getElementById('distance');
+const effectGrid = document.getElementById('effectGrid');
+const homePositions = new Map(['speed', 'filter', 'echo', 'level', 'drive', 'repeat']
+  .map((id, index) => [document.getElementById(id), [0, 0.04, 0.26, 0.64, 0.75, 0.98][index]]));
+const positions = new Map(homePositions);
+const outputs = new Map([...controls, ...stemButtons].map((input) => [
   input, document.querySelector(`output[for="${input.id}"]`),
 ]));
 const selectedValue = (input) => input.dataset.values.split('|')[input.valueAsNumber];
 
-function updateKnobs() {
-  for (const input of knobs) {
+const clamp = (value) => Math.min(1, Math.max(0, value));
+const gridWidthAt = (depth) => 0.9 - depth * 0.2;
+
+function updateControls() {
+  for (const input of outputs.keys()) {
     const text = input.dataset.labels?.split('|')[input.valueAsNumber]
       ?? (input.valueAsNumber ? 'On' : 'Muted');
-    const angle = -135 + 270 * input.valueAsNumber / Number(input.max);
-    input.parentElement.style.setProperty('--knob-angle', `${angle}deg`);
+    const depth = input.valueAsNumber / Number(input.max);
+    if (input === distanceControl || positions.has(input)) {
+      const x = input === distanceControl
+        ? panControl.valueAsNumber / Number(panControl.max)
+        : positions.get(input);
+      input.parentElement.style.left = `${50 + (x - 0.5) * gridWidthAt(depth) * 100}%`;
+      input.parentElement.style.top = `${82 - depth * 64}%`;
+    } else if (input !== panControl) {
+      input.parentElement.style.setProperty('--knob-angle', `${-135 + 270 * depth}deg`);
+    }
     outputs.get(input).value = text;
     input.setAttribute('aria-valuetext', text);
   }
+}
+
+function bindGridPiece(input) {
+  let drag;
+  input.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || drag) return;
+    event.preventDefault();
+    input.focus({ preventScroll: true });
+    const rect = input.parentElement.getBoundingClientRect();
+    drag = {
+      id: event.pointerId,
+      x: event.clientX - rect.left - rect.width / 2,
+      y: event.clientY - rect.top - rect.height / 2,
+    };
+    input.setPointerCapture(event.pointerId);
+  });
+  input.addEventListener('pointermove', (event) => {
+    if (drag?.id !== event.pointerId) return;
+    const rect = effectGrid.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = (event.clientX - drag.x - rect.left) / rect.width;
+    const y = (event.clientY - drag.y - rect.top) / rect.height;
+    const max = Number(input.max);
+    const step = Math.round(clamp((0.82 - y) / 0.64) * max);
+    const across = clamp((x - 0.5) / gridWidthAt(step / max) + 0.5);
+    let panChanged = false;
+    if (input === distanceControl) {
+      const panStep = Math.round(across * Number(panControl.max));
+      panChanged = panStep !== panControl.valueAsNumber;
+      panControl.value = String(panStep);
+    } else {
+      positions.set(input, across);
+    }
+    if (step === input.valueAsNumber && !panChanged) {
+      updateControls();
+      return;
+    }
+    input.value = String(step);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  input.addEventListener('lostpointercapture', () => { drag = undefined; });
 }
 
 function bindKnob(input) {
@@ -218,16 +275,15 @@ function drawTrail() {
 }
 
 function applyMix() {
-  const [speed, filter, echo, level, pan, stutter, drive, distance, loop] =
+  const [speed, filter, echo, level, pan, length, drive, distance] =
     controls.map((control) => Number(selectedValue(control)));
-  updateKnobs();
+  updateControls();
 
   video.playbackRate = speed;
   image.style.filter = `brightness(${level}) blur(${filter * 7}px) contrast(${1 + drive * 0.65})`;
   const imageScale = (1 - distance * 0.3).toFixed(3);
   image.style.transform = `translateX(${pan * 9}%) scale(${imageScale})`;
   image.style.setProperty('--grain-opacity', String(drive * 0.45));
-  const length = loop || stutter;
   if (repeatLength !== length) {
     repeatLength = length;
     anchorRepeat();
@@ -360,15 +416,9 @@ function togglePlayback() {
 
 video.preservesPitch = false;
 if ('webkitPreservesPitch' in video) video.webkitPreservesPitch = false;
-knobs.forEach(bindKnob);
-controls.forEach((control) => control.addEventListener('input', () => {
-  // Both knobs use the same playhead. The last active repeat effect owns it.
-  if (control.valueAsNumber > 0) {
-    if (control.id === 'loop') document.getElementById('stutter').value = '0';
-    if (control.id === 'stutter') document.getElementById('loop').value = '0';
-  }
-  applyMix();
-}));
+controls.filter((input) => input !== panControl).forEach(bindGridPiece);
+stemButtons.forEach(bindKnob);
+controls.forEach((control) => control.addEventListener('input', applyMix));
 playButton.addEventListener('click', togglePlayback);
 fullscreenButton.addEventListener('click', toggleFullscreen);
 document.addEventListener('fullscreenchange', updateFullscreenButton);
@@ -407,6 +457,7 @@ if (video.requestVideoFrameCallback) {
 
 resetButton.addEventListener('click', () => {
   resetEffects();
+  for (const [input, position] of homePositions) positions.set(input, position);
   stemButtons.forEach((button) => { button.value = button.defaultValue; });
   if (audio) audio.wet.gain.setValueAtTime(0, audio.context.currentTime);
   applyMix();
@@ -415,7 +466,7 @@ resetButton.addEventListener('click', () => {
 
 stemButtons.forEach((button) => {
   button.addEventListener('input', () => {
-    updateKnobs();
+    updateControls();
     updateStemMix();
   });
 });
