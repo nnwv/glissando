@@ -70,6 +70,9 @@ function updateKnobs() {
       ?? (input.id === 'speed' ? `${input.valueAsNumber.toFixed(2)}×` : `${Math.round(input.valueAsNumber * 100)}%`);
     if (input.id === 'delay') {
       text = input.valueAsNumber ? `${Math.max(1, Math.round(input.valueAsNumber * 1000))} ms` : 'Off';
+    } else if (input.id === 'drive') {
+      const value = Math.round(input.valueAsNumber);
+      text = value === 0 ? '0' : `${value > 0 ? '+' : '−'}${Math.abs(value)}`;
     }
     const min = Number(input.min);
     const angle = -135 + 270 * (input.valueAsNumber - min) / (Number(input.max) - min);
@@ -256,7 +259,7 @@ function applyMix() {
   const [delay, drive, speed, length] = controls.map(selectedValue);
   updateKnobs();
 
-  const driveOffset = (drive - 0.5) * 2;
+  const driveOffset = drive / 100;
   const darkness = Math.max(0, -driveOffset);
   const saturation = Math.max(0, driveOffset);
   const brightness = 1 + driveOffset * (driveOffset < 0 ? 0.75 : 0.5);
