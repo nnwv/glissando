@@ -66,6 +66,47 @@ button {
   outline-offset: 5px;
 }
 
+.controls-help-toggle,
+.controls-help {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right));
+}
+
+.controls-help-toggle {
+  top: max(8px, env(safe-area-inset-top));
+  z-index: 10;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 4px;
+  background: #101113d9;
+  color: #d3d3d3;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.controls-help-toggle:hover,
+.controls-help-toggle:focus-visible {
+  color: #fff;
+  background: #222;
+}
+
+.controls-help {
+  inset: max(44px, calc(env(safe-area-inset-top) + 36px)) max(12px, env(safe-area-inset-right)) auto auto;
+  width: min(19rem, calc(100vw - 24px));
+  margin: 0;
+  padding: 12px;
+  border: 1px solid #555;
+  border-radius: 8px;
+  background: #171719;
+  color: #ddd;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  box-shadow: 0 6px 20px #0008;
+}
+
+.controls-help p { margin: 0; }
+.controls-help p + p { margin-top: 8px; }
+
 .player-shell {
   width: 100%;
   height: 100vh;

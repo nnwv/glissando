@@ -6,13 +6,20 @@
     <meta name="description" content="A live audiovisual mixer for the Moss Side People's Nursery scene." />
     <link rel="icon" type="image/png" href="./media/lb-logo.png" />
     <link rel="apple-touch-icon" href="./media/lb-logo.png" />
-    <link rel="stylesheet" href="./styles.css?v=25" />
+    <link rel="stylesheet" href="./styles.css?v=26" />
     <title>Tool 02</title>
   </head>
   <body>
     <a class="lb-home-link" href="https://liquid-blackness.vercel.app/" aria-label="Liquid Blackness home">
       <img src="./media/lb-logo.png" alt="" />
     </a>
+
+    <button class="controls-help-toggle" type="button" popovertarget="controls-help" title="Show mixing shortcuts and tips">Controls</button>
+    <div class="controls-help" id="controls-help" popover role="region" aria-label="How to mix">
+      <p>Press Play. Drag a knob to adjust it, or use ← / → to select and ↑ / ↓ to adjust.</p>
+      <p><strong>Delay</strong> adds repeats and trails. <strong>Drive</strong> shapes tone and brightness. <strong>Speed</strong> changes pace and pitch. <strong>Loop</strong> repeats a section.</p>
+      <p><strong>1–4</strong> toggle Vocals, Drums, Bass, and Synth. <strong>Reset Mix</strong> restores defaults and keeps your place.</p>
+    </div>
 
     <main class="player-shell">
       <section class="video-stage" aria-label="Video player">
