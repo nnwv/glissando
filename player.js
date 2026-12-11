@@ -159,6 +159,8 @@ function setupAudio() {
   const delayDry = context.createGain();
   const wet = context.createGain();
   const clean = context.createGain();
+  const darkFilter = context.createBiquadFilter();
+  const darkWet = context.createGain();
   const driveInput = context.createGain();
   const saturator = context.createWaveShaper();
   const driveWet = context.createGain();
@@ -171,17 +173,24 @@ function setupAudio() {
   wet.gain.value = 0;
   feedback.gain.value = 0;
   driveWet.gain.value = 0;
+  darkFilter.type = 'lowpass';
+  darkFilter.Q.value = -3;
+  darkWet.gain.value = 0;
   saturator.curve = Float32Array.from({ length: 2049 }, (_, i) =>
     0.85 * Math.tanh((i / 1024 - 1) * 2) / Math.tanh(2));
   saturator.oversample = '2x';
 
   source.connect(original).connect(mix);
   mix.connect(clean).connect(effected);
+  mix.connect(darkFilter).connect(darkWet).connect(effected);
   mix.connect(driveInput).connect(saturator).connect(driveWet).connect(effected);
   effected.connect(delayDry).connect(transport).connect(masterMute).connect(context.destination);
   effected.connect(delay).connect(wet).connect(transport);
   delay.connect(feedback).connect(delay);
-  return { context, original, stems, delay, delayDry, wet, feedback, clean, driveInput, driveWet, transport, masterMute };
+  return {
+    context, original, stems, delay, delayDry, wet, feedback, clean,
+    darkFilter, darkWet, driveInput, driveWet, transport, masterMute,
+  };
 }
 
 function updateStemMix() {
@@ -248,6 +257,7 @@ function applyMix() {
   updateKnobs();
 
   const driveOffset = (drive - 0.5) * 2;
+  const darkness = Math.max(0, -driveOffset);
   const saturation = Math.max(0, driveOffset);
   const brightness = 1 + driveOffset * (driveOffset < 0 ? 0.75 : 0.5);
   image.style.filter = `brightness(${brightness})`;
@@ -271,7 +281,11 @@ function applyMix() {
     audio.delayDry.gain.setTargetAtTime(1 - wetAmount * 0.8, now, 0.025);
     audio.wet.gain.setTargetAtTime(wetAmount * 0.55, now, 0.025);
     audio.feedback.gain.setTargetAtTime(wetAmount * 0.62, now, 0.025);
-    audio.clean.gain.setTargetAtTime(1 - saturation, now, 0.025);
+    const darkBlend = Math.min(1, darkness * 4);
+    const darkGain = 10 ** (-12 * darkness / 20);
+    audio.clean.gain.setTargetAtTime((1 - saturation) * (1 - darkBlend) * darkGain, now, 0.025);
+    audio.darkFilter.frequency.setTargetAtTime(18000 * (380 / 18000) ** darkness, now, 0.025);
+    audio.darkWet.gain.setTargetAtTime(darkBlend * darkGain, now, 0.025);
     audio.driveInput.gain.setTargetAtTime(1 + 2 * saturation, now, 0.025);
     audio.driveWet.gain.setTargetAtTime(saturation, now, 0.025);
   }
