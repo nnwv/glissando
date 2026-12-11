@@ -9,7 +9,7 @@ const resetButton = document.querySelector('#resetButton');
 const fullscreenButton = document.querySelector('#fullscreenButton');
 const status = document.querySelector('#status');
 const stemButtons = [...document.querySelectorAll('[data-stem]')];
-const controls = ['echo', 'drive', 'speed', 'loop']
+const controls = ['delay', 'drive', 'speed', 'loop']
   .map((id) => document.getElementById(id));
 const outputs = new Map(controls.map((input) => [
   input, document.querySelector(`output[for="${input.id}"]`),
@@ -26,8 +26,11 @@ function setStemOn(button, on) {
 
 function updateKnobs() {
   for (const input of controls) {
-    const text = input.dataset.labels?.split('|')[input.valueAsNumber]
+    let text = input.dataset.labels?.split('|')[input.valueAsNumber]
       ?? (input.id === 'speed' ? `${input.valueAsNumber.toFixed(2)}×` : `${Math.round(input.valueAsNumber * 100)}%`);
+    if (input.id === 'delay') {
+      text = input.valueAsNumber ? `${Math.max(1, Math.round(input.valueAsNumber * 1000))} ms` : 'Off';
+    }
     const min = Number(input.min);
     const angle = -135 + 270 * (input.valueAsNumber - min) / (Number(input.max) - min);
     input.parentElement.style.setProperty('--knob-angle', `${angle}deg`);
@@ -75,8 +78,16 @@ function bindKnob(input) {
 let audio;
 let stemSyncTimer;
 let trailFrame = null;
-let previousVideoTime = -1;
-let echoAmount = 0;
+let delaySeconds = 0;
+const frameWidth = 160;
+const frameHeight = 90;
+const frameTimes = new Float64Array(32).fill(-Infinity);
+const history = document.createElement('canvas');
+history.width = frameWidth * 8;
+history.height = frameHeight * 4;
+const historyContext = history.getContext('2d');
+let nextFrame = 0;
+let lastCapture = -Infinity;
 let starting = false;
 let repeatLength = 0;
 let repeatStart = 0;
@@ -114,7 +125,7 @@ function setupAudio() {
   const transport = context.createGain();
   const masterMute = context.createGain();
 
-  delay.delayTime.value = 0.28;
+  delay.delayTime.value = 0;
   transport.gain.value = 0;
   wet.gain.value = 0;
   feedback.gain.value = 0;
@@ -129,7 +140,7 @@ function setupAudio() {
   effected.connect(transport).connect(masterMute).connect(context.destination);
   effected.connect(delay).connect(wet).connect(transport);
   delay.connect(feedback).connect(delay);
-  return { context, original, stems, wet, feedback, clean, driveInput, driveWet, transport, masterMute };
+  return { context, original, stems, delay, wet, feedback, clean, driveInput, driveWet, transport, masterMute };
 }
 
 function updateStemMix() {
@@ -161,27 +172,38 @@ function syncStems(force = false) {
 function clearTrail() {
   if (trailFrame !== null) cancelAnimationFrame(trailFrame);
   trailFrame = null;
-  previousVideoTime = -1;
+  frameTimes.fill(-Infinity);
+  lastCapture = -Infinity;
+  nextFrame = 0;
   trailContext.clearRect(0, 0, trail.width, trail.height);
 }
 
-function drawTrail() {
+function drawTrail(now = performance.now()) {
   trailFrame = null;
-  if (video.paused || !echoAmount) return;
+  if (video.paused || !delaySeconds) return;
 
-  if (video.readyState >= 2 && video.currentTime !== previousVideoTime) {
-    if (video.currentTime < previousVideoTime) {
-      trailContext.clearRect(0, 0, trail.width, trail.height);
+  if (video.readyState >= 2 && !video.seeking) {
+    if (now - lastCapture >= 1000 / 30) {
+      historyContext.drawImage(video, nextFrame % 8 * frameWidth,
+        Math.floor(nextFrame / 8) * frameHeight, frameWidth, frameHeight);
+      frameTimes[nextFrame] = now;
+      nextFrame = (nextFrame + 1) % frameTimes.length;
+      lastCapture = now;
     }
-    trailContext.globalAlpha = previousVideoTime < 0 ? 1 : 0.32 - 0.25 * echoAmount;
-    trailContext.drawImage(video, 0, 0, trail.width, trail.height);
-    previousVideoTime = video.currentTime;
+    const target = now - delaySeconds * 1000;
+    let closest = -1;
+    for (let i = 0; i < frameTimes.length; i++) {
+      if (!Number.isFinite(frameTimes[i])) continue;
+      if (closest < 0 || Math.abs(frameTimes[i] - target) < Math.abs(frameTimes[closest] - target)) closest = i;
+    }
+    if (closest >= 0) trailContext.drawImage(history, closest % 8 * frameWidth,
+      Math.floor(closest / 8) * frameHeight, frameWidth, frameHeight, 0, 0, trail.width, trail.height);
   }
   trailFrame = requestAnimationFrame(drawTrail);
 }
 
 function applyMix() {
-  const [echo, drive, speed, length] = controls.map(selectedValue);
+  const [delay, drive, speed, length] = controls.map(selectedValue);
   updateKnobs();
 
   image.style.filter = `brightness(${1 + drive * 0.5})`;
@@ -190,16 +212,18 @@ function applyMix() {
     repeatLength = length;
     anchorRepeat();
   }
-  echoAmount = echo;
-  trail.style.opacity = String(echo * 0.8);
-  if (!echo) clearTrail();
+  delaySeconds = delay;
+  const wetAmount = Math.min(1, delay / 0.05);
+  trail.style.opacity = String(wetAmount * 0.5);
+  if (!delay) clearTrail();
   else if (!video.paused && trailFrame === null) drawTrail();
 
   if (audio) {
     const now = audio.context.currentTime;
     for (const { media } of audio.stems) media.playbackRate = speed;
-    audio.wet.gain.setTargetAtTime(echo * 0.45, now, 0.025);
-    audio.feedback.gain.setTargetAtTime(echo * 0.4, now, 0.025);
+    audio.delay.delayTime.setTargetAtTime(delay, now, 0.025);
+    audio.wet.gain.setTargetAtTime(wetAmount * 0.38, now, 0.025);
+    audio.feedback.gain.setTargetAtTime(wetAmount * 0.3, now, 0.025);
     audio.clean.gain.setTargetAtTime(1 - drive, now, 0.025);
     audio.driveInput.gain.setTargetAtTime(1 + 2 * drive, now, 0.025);
     audio.driveWet.gain.setTargetAtTime(drive, now, 0.025);
@@ -232,7 +256,7 @@ function updateTransport() {
   if (audio) {
     audio.transport.gain.setTargetAtTime(playing ? 1 : 0, audio.context.currentTime, 0.01);
   }
-  if (playing && echoAmount && trailFrame === null) drawTrail();
+  if (playing && delaySeconds && trailFrame === null) drawTrail();
   if (!playing) clearTrail();
 }
 
